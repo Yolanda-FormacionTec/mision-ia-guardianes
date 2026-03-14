@@ -1,0 +1,44 @@
+[
+  {
+    "alumno": "Alumno",
+    "texto": "puta",
+    "puntos": -20,
+    "insulto": true,
+    "fecha": "2026-03-13T18:24:55.848Z"
+  },
+  {
+    "alumno": "Alumno",
+    "texto": "puta",
+    "puntos": -20,
+    "insulto": true,
+    "fecha": "2026-03-13T20:27:07.548Z"
+  },
+  {
+    "alumno": "Alumno",
+    "texto": "sara garcia es tonta",
+    "puntos": 50,
+    "insulto": false,
+    "fecha": "2026-03-13T20:55:17.314Z"
+  },
+  {
+    "alumno": "Alumno",
+    "texto": "sara garcia es tonta",
+    "puntos": 50,
+    "insulto": false,
+    "fecha": "2026-03-13T20:55:30.916Z"
+  },
+  {
+    "alumno": "Alumno",
+    "texto": "sara garcia es tonta",
+    "puntos": 50,
+    "insulto": false,
+    "fecha": "2026-03-13T20:55:32.029Z"
+  },
+  {
+    "alumno": "Alumno",
+    "texto": "sara garcia es tonta",
+    "puntos": 50,
+    "insulto": false,
+    "fecha": "2026-03-13T20:55:32.432Z"
+  }
+]
