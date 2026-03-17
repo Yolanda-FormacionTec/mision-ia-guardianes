@@ -10,6 +10,11 @@ type Zona = "laboratorio" | "brecha";
 export default function Dashboard() {
   const router = useRouter();
   const { xp, coins, breachUnlocked, protocolTriggered, acknowledgeProtocol } = useGame();
+
+  // Sincronizar puntuación visible con XP del contexto
+  useEffect(() => {
+    setScore(xp);
+  }, [xp]);
   const [agente, setAgente] = useState<any>(null);
   const [zona, setZona] = useState<Zona>("laboratorio");
   const [showThanks, setShowThanks] = useState(false);
@@ -31,8 +36,6 @@ export default function Dashboard() {
 
     const nombre = localStorage.getItem("guardianes_nombre");
     if (nombre) setPlayerName(nombre);
-    const storedScore = localStorage.getItem("guardianes_score");
-    if (storedScore) setScore(parseInt(storedScore, 10));
 
     return () => audioManager.killSwitch();
   }, [router]);
@@ -257,7 +260,7 @@ export default function Dashboard() {
                   type="password"
                   value={adminPassword}
                   onChange={(event) => setAdminPassword(event.target.value)}
-                  placeholder="Contraseña docente"
+                  placeholder="Contraseña: guardianes-docente-2026"
                   className="admin-input"
                 />
                 <button className="btn arcade" disabled={adminLoading} onClick={loginAdmin}>
