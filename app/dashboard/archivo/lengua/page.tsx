@@ -3,14 +3,15 @@
 import React, { useState } from "react";
 import TildeInvaders from "@/app/components/TildeInvaders";
 import CQZMarioGame from "@/app/components/CQZMarioGame";
-
-
-
-
+import { audioManager } from "@/lib/audioManager";
 
 export default function LenguajeUnidad8Page(): React.ReactElement {
   const [activeTab, setActiveTab] = useState("biografia");
-  
+  const cambiarSeccion = (nextTab: string) => {
+    audioManager.killSwitch();
+    audioManager.playEffect("click");
+    setActiveTab(nextTab);
+  };
 
   return (
     <div className="content">
@@ -21,35 +22,35 @@ export default function LenguajeUnidad8Page(): React.ReactElement {
       <div className="tabs">
         <button
           className={`tab-btn ${activeTab === "biografia" ? "active" : ""}`}
-          onClick={() => setActiveTab("biografia")}
+          onClick={() => cambiarSeccion("biografia")}
         >
           Biografía
         </button>
 
         <button
           className={`tab-btn ${activeTab === "verbos" ? "active" : ""}`}
-          onClick={() => setActiveTab("verbos")}
+          onClick={() => cambiarSeccion("verbos")}
         >
           Los Verbos
         </button>
 
         <button
           className={`tab-btn ${activeTab === "cqz" ? "active" : ""}`}
-          onClick={() => setActiveTab("cqz")}
+          onClick={() => cambiarSeccion("cqz")}
         >
           C / Q / Z
         </button>
 
         <button
           className={`tab-btn ${activeTab === "semantico" ? "active" : ""}`}
-          onClick={() => setActiveTab("semantico")}
+          onClick={() => cambiarSeccion("semantico")}
         >
           C. Semántico
         </button>
 
         <button
           className={`tab-btn ${activeTab === "juegos" ? "active" : ""}`}
-          onClick={() => setActiveTab("juegos")}
+          onClick={() => cambiarSeccion("juegos")}
         >
           Repaso y Juegos
         </button>
@@ -297,7 +298,6 @@ export default function LenguajeUnidad8Page(): React.ReactElement {
 
         </div>
       )}
-
     </div>
   );
 }

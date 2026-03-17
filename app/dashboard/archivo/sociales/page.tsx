@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { CheckCircle, Play, PenTool, Download, FileText, MonitorPlay, Coins, Star, RotateCw, ChevronLeft, ChevronRight, BrainCircuit, AlertCircle, BookOpen } from "lucide-react";
 import { useGame } from "@/app/context/GameContext";
+import { audioManager } from "@/lib/audioManager";
 
 type Flashcard = { pregunta: string; respuesta: string };
 
@@ -43,6 +44,7 @@ export default function SocialesDuolingoPage(): React.ReactElement {
       { pregunta: "¿Qué es la Importación?", respuesta: "Comprar productos fabricados en otros países." }
     ]);
     loadNewQuiz();
+    return () => audioManager.killSwitch();
   }, []);
 
   const loadNewQuiz = () => {
@@ -137,7 +139,7 @@ export default function SocialesDuolingoPage(): React.ReactElement {
       {/* NAVEGACIÓN */}
       <nav className="w-full max-w-5xl flex flex-wrap justify-center gap-4 mb-12">
         {tabs.map((tab) => (
-          <button key={tab.id} onClick={() => { setActiveTab(tab.id); setFeedback("idle"); setErrors([]); }}
+          <button key={tab.id} onClick={() => cambiarSeccion(tab.id)}
             className={`px-4 py-3 rounded-2xl font-black text-sm md:text-base uppercase transition-all border-2 ${activeTab === tab.id ? "bg-[#38BDF8] border-[#0284C7] text-[#0B172A] border-b-4" : "bg-[#1E3A8A] border-[#1E40AF] border-b-4 text-white hover:bg-[#3B82F6]"}`}>
             {tab.label}
           </button>
@@ -322,3 +324,10 @@ export default function SocialesDuolingoPage(): React.ReactElement {
     </main>
   );
 }
+  const cambiarSeccion = (nextTab: string) => {
+    audioManager.killSwitch();
+    audioManager.playEffect("click");
+    setActiveTab(nextTab);
+    setFeedback("idle");
+    setErrors([]);
+  };

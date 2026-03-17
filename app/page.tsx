@@ -1,197 +1,393 @@
 "use client";
-import React, { useState, useRef, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 
-export default function IndexPage() {
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+
+type Stage = "entrada" | "sintonia" | "seleccion";
+
+type Agente = {
+  id: string;
+  nombre: string;
+  rol: string;
+  color: string;
+  img: string;
+  fuertes: string[];
+};
+
+type Mision = { id: string; titulo: string; img: string; href?: string };
+
+const agentes: Agente[] = [
+  { id: "Axel", nombre: "AXEL", rol: "LA VOZ", color: "#00e5ff", img: "/perfiles/Axel.jpg", fuertes: ["Comunicación táctica", "Sincroniza equipos", "Activa enlaces clave"] },
+  { id: "Cesar", nombre: "CÉSAR", rol: "EL DESCIFRADOR", color: "#ff8c00", img: "/perfiles/Cesar.jpg", fuertes: ["Rompe cifrados", "Cálculo preciso", "Visión analítica"] },
+  { id: "Iris", nombre: "IRIS", rol: "ESCUDO FANTASMA", color: "#7FDBFF", img: "/perfiles/Iris.jpg", fuertes: ["Sigilo absoluto", "Cobertura remota", "Defensa invisible"] },
+  { id: "Kai", nombre: "KAI", rol: "MAESTRO SOMBRA", color: "#b10dc9", img: "/perfiles/Kai.jpg", fuertes: ["Rutas ocultas", "Memoria táctica", "Movilidad ninja"] },
+  { id: "Shara", nombre: "SHARA", rol: "HACKER DE SECRETOS", color: "#E71D36", img: "/perfiles/Shara.jpg", fuertes: ["Infiltración de redes", "Rompe protocolos", "Lectura de códigos prohibidos"] },
+  { id: "Zoe", nombre: "ZOE", rol: "RASTREADORA", color: "#2ECC40", img: "/perfiles/Zoe.jpg", fuertes: ["Detectora de peligro", "Guía al escuadrón", "Instinto salvaje"] },
+];
+
+const misiones: Mision[] = [
+  { id: "ingles", titulo: "INGLÉS", img: "/asignaturas/ingles.jpg" },
+  { id: "lengua", titulo: "LENGUA", img: "/asignaturas/lengua.jpg", href: "/dashboard/archivo/lengua" },
+  { id: "mates", titulo: "MATEMÁTICAS", img: "/asignaturas/mates.jpg", href: "/dashboard/archivo/matematicas" },
+  { id: "naturales", titulo: "NATURALES", img: "/asignaturas/naturales.jpg" },
+  { id: "sociales", titulo: "SOCIALES", img: "/asignaturas/sociales.jpg", href: "/dashboard/archivo/sociales" },
+];
+
+export default function GuardianesLanding() {
   const router = useRouter();
+  const [stage, setStage] = useState<Stage>("entrada");
+  const [playerName, setPlayerName] = useState("");
+  const [score, setScore] = useState(0);
+  const [agenteActivo, setAgenteActivo] = useState<Agente | null>(null);
 
-  // REFERENCIA AL VÍDEO
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const radioRef = useRef<HTMLAudioElement | null>(null);
+  const syncVideoRef = useRef<HTMLVideoElement | null>(null);
+  const entryVideoRef = useRef<HTMLVideoElement | null>(null);
 
-  // AUTOPLAY SIN ERRORES
   useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
+    const storedNombre = localStorage.getItem("guardianes_nombre");
+    const storedScore = localStorage.getItem("guardianes_score");
+    const storedAgente = localStorage.getItem("guardianes_agente");
 
-    const tryPlay = async () => {
-      try {
-        await v.play(); // Fuerza la reproducción sin warnings
-      } catch (e) {
-        // Si el navegador lo bloquea, esperamos a un clic
-        const resume = () => {
-          v.play();
-          window.removeEventListener("click", resume);
-        };
-        window.addEventListener("click", resume);
-      }
-    };
+    if (storedNombre) setPlayerName(storedNombre);
+    if (storedScore) setScore(parseInt(storedScore, 10));
+    if (storedAgente) {
+      const found = agentes.find((a) => a.id === storedAgente);
+      if (found) setAgenteActivo(found);
+    }
 
-    tryPlay();
+    const radio = new Audio("/audio/radio.mp3");
+    radio.loop = true;
+    radio.preload = "auto";
+    radio.volume = 0.55;
+    radioRef.current = radio;
   }, []);
 
-  // Función de Autenticación para Profesores
-  const accederClasificado = () => {
-    const password = prompt("SISTEMA CERRADO.\nIntroduce el código de autorización de Nivel Dios:");
-    
-    if (password === "akadarce123") {
-      alert("CÓDIGO ACEPTADO. Bienvenido al sistema central, Agente Autorizado.");
-    } else if (password !== null) {
-      alert("ACCESO DENEGADO. Protocolo de ciberseguridad activado. Intento registrado.");
+  useEffect(() => {
+    localStorage.setItem("guardianes_nombre", playerName);
+  }, [playerName]);
+
+  useEffect(() => {
+    localStorage.setItem("guardianes_score", score.toString());
+  }, [score]);
+
+  useEffect(() => {
+    if (agenteActivo) {
+      localStorage.setItem("guardianes_agente", agenteActivo.id);
+      localStorage.setItem("agente_activo", JSON.stringify(agenteActivo));
+    }
+  }, [agenteActivo]);
+
+  const startRadio = async () => {
+    if (!radioRef.current) {
+      const radio = new Audio("/audio/radio.mp3");
+      radio.loop = true;
+      radio.preload = "auto";
+      radio.volume = 0.55;
+      radioRef.current = radio;
+    }
+    try {
+      await radioRef.current.play();
+    } catch {
+      // Autoplay fallback: user interaction will resume
     }
   };
 
-  const accederPerfiles = () => {
-    router.push('/seleccion');
+  const stopRadio = () => {
+    if (radioRef.current) {
+      radioRef.current.pause();
+      radioRef.current.currentTime = 0;
+    }
   };
 
+  const handleEnter = async () => {
+    await startRadio();
+    setStage("sintonia");
+  };
+
+  const handleSintonizar = () => {
+    setStage("seleccion");
+  };
+
+  const toggleScore = (delta: number) => setScore((prev) => Math.max(0, prev + delta));
+
+  const irADashboard = () => {
+    stopRadio();
+    router.push("/dashboard");
+  };
+
+  const activeStrongPoints = useMemo(() => agenteActivo?.fuertes ?? [], [agenteActivo]);
+
   return (
-    <main className="relative w-screen h-screen bg-black overflow-hidden font-mono text-white flex flex-col items-center justify-center">
-      
-      {/* VÍDEO DE FONDO SIN ERRORES */}
-      <video
-        ref={videoRef}
-        muted
-        loop
-        playsInline
-        className="absolute inset-0 w-full h-full object-cover z-0 opacity-40 brightness-50 contrast-125 saturate-50"
-      >
-        <source src="/akadarce.mp4" type="video/mp4" />
-        Tu navegador no soporta el formato de vídeo.
-      </video>
+    <main className="relative min-h-screen bg-black text-white overflow-hidden font-mono">
+      <div className="scanlines pointer-events-none absolute inset-0 opacity-25 z-20" />
+      <div className="absolute inset-0 bg-gradient-to-br from-black via-black to-[#0b0b12] z-0" />
 
-      {/* EFECTOS */}
-      <div className="idx-scanlines absolute inset-0 z-10 pointer-events-none opacity-30"></div>
-      <div className="absolute inset-0 z-10 pointer-events-none shadow-[inset_0_0_150px_rgba(0,0,0,1)]"></div>
-      <div className="absolute inset-0 z-10 pointer-events-none bg-red-900/10 mix-blend-overlay animate-pulse"></div>
-
-      {/* CONTENIDO CENTRAL */}
-      <div className="relative z-20 flex flex-col items-center justify-center w-full px-4">
-        
-        <div className="mb-16 text-center">
-          <p className="text-red-500 font-black tracking-[10px] text-xs md:text-sm animate-pulse drop-shadow-[0_0_8px_rgba(255,0,0,0.8)] mb-2">
-            ⚠ SEÑAL INTERCEPTADA ⚠
-          </p>
-         
-          <div className="mt-4 border-t border-b border-cyan-500/30 py-2 inline-block">
-            <p className="text-cyan-400 text-[10px] md:text-xs font-bold tracking-[4px] uppercase">
-              Protocolos Activos: Ética Digital | Ciberseguridad | IA
+      {stage === "entrada" && (
+        <section className="relative z-10 flex flex-col items-center justify-center min-h-screen text-center px-4">
+          <video
+            ref={entryVideoRef}
+            className="absolute inset-0 w-full h-full object-cover opacity-60"
+            autoPlay
+            loop
+            muted
+            playsInline
+          >
+            <source src="/videos/entrada.mp4" type="video/mp4" />
+          </video>
+          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/60 to-black/80" />
+          <div className="relative z-10 space-y-6">
+            <p className="text-sm tracking-[0.35em] text-red-400 drop-shadow-[0_0_12px_rgba(255,0,0,0.6)]">
+              ENTRADA // CENTRO DE MANDO
             </p>
+            <h1 className="text-3xl md:text-5xl font-black tracking-[0.28em] text-cyan-300 drop-shadow-[0_0_24px_rgba(0,229,255,0.5)]">
+              GUARDIANES IA
+            </h1>
+            <p className="max-w-2xl text-center text-gray-200 text-sm md:text-base">
+              Conecta con la señal satelital. El acceso abrirá el canal de radio interno y cargará la sintonía de Guardianes.
+            </p>
+            <button
+              onClick={handleEnter}
+              className="relative inline-flex items-center justify-center px-10 py-4 text-lg font-black tracking-[0.28em] uppercase bg-black/70 border-2 border-red-500 shadow-[0_0_20px_rgba(231,29,54,0.55)] hover:shadow-[0_0_32px_rgba(231,29,54,0.9)] transition-all clip-btn"
+            >
+              ENTRAR
+            </button>
           </div>
-        </div>
+        </section>
+      )}
 
-        <div className="flex flex-col md:flex-row gap-8 md:gap-16 items-center justify-center w-full max-w-3xl">
-          
-          <button 
-            className="idx-glitch-btn group" 
-            data-text="CLASIFICADO"
-            onClick={accederClasificado}
+      {stage === "sintonia" && (
+        <section className="relative z-10 flex flex-col items-center justify-center min-h-screen text-center px-4">
+          <video
+            ref={syncVideoRef}
+            className="absolute inset-0 w-full h-full object-cover opacity-70"
+            autoPlay
+            playsInline
+            onEnded={handleSintonizar}
           >
-            <span className="relative z-10 flex items-center justify-center gap-3">
-              <span className="text-red-500 group-hover:animate-ping">🔒</span>
-              CLASIFICADO
-            </span>
-          </button>
+            <source src="/videos/akadarce.mp4" type="video/mp4" />
+          </video>
+          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/60 to-black/85" />
+          <div className="relative z-10 space-y-6 max-w-2xl">
+            <p className="text-xs tracking-[0.38em] text-cyan-300 drop-shadow-[0_0_12px_rgba(0,229,255,0.6)] uppercase">
+              SINTONÍA // RADIO ACTIVA
+            </p>
+            <h2 className="text-2xl md:text-4xl font-black tracking-[0.22em] text-red-400 drop-shadow-[0_0_24px_rgba(231,29,54,0.6)]">
+              Escuchando la señal de fondo...
+            </h2>
+            <p className="text-sm text-gray-200">
+              El audio <strong>public/audio/radio.mp3</strong> se mantiene en bucle suave. Al finalizar el vídeo, pasas a la selección de agentes.
+            </p>
+            <button
+              onClick={handleSintonizar}
+              className="px-8 py-3 border border-cyan-400/60 text-cyan-200 font-bold tracking-[0.25em] uppercase bg-black/70 hover:bg-cyan-500/10 transition-all rounded-lg"
+            >
+              SALTAR A SELECCIÓN
+            </button>
+          </div>
+        </section>
+      )}
 
-          <button 
-            className="idx-glitch-btn idx-btn-cyan group" 
-            data-text="PERFILES"
-            onClick={accederPerfiles}
-          >
-            <span className="relative z-10 flex items-center justify-center gap-3">
-              <span className="text-cyan-400 group-hover:animate-ping">✇</span>
-              PERFILES
-            </span>
-          </button>
+      {stage === "seleccion" && (
+        <section className="relative z-10 min-h-screen px-4 py-10 md:py-14">
+          <div className="max-w-6xl mx-auto">
+            <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 mb-10">
+              <div>
+                <p className="text-xs tracking-[0.3em] text-cyan-300 uppercase">Dashboard de selección</p>
+                <h2 className="text-3xl font-black tracking-[0.18em] text-red-400 drop-shadow-[0_0_24px_rgba(231,29,54,0.6)]">
+                  ELIGE TU AGENTE
+                </h2>
+                <p className="text-gray-300 max-w-2xl">
+                  Pulsa un perfil para ver sus <strong>Puntos Fuertes</strong>. Elige nombre y puntuación; todo se guarda en localStorage.
+                </p>
+              </div>
+              <div className="glass-panel p-4 w-full md:w-80">
+                <p className="text-xs tracking-[0.24em] text-cyan-200 mb-3 uppercase">Login rápido</p>
+                <label className="block text-sm text-gray-200 mb-2">
+                  Nombre de agente
+                  <input
+                    value={playerName}
+                    onChange={(e) => setPlayerName(e.target.value)}
+                    placeholder="Escribe tu nombre"
+                    className="mt-1 w-full bg-black/40 border border-cyan-500/40 rounded px-3 py-2 text-white outline-none focus:border-cyan-300"
+                  />
+                </label>
+                <div className="flex items-center gap-3">
+                  <div className="flex-1">
+                    <p className="text-xs text-gray-300">Puntuación</p>
+                    <div className="text-2xl font-black text-amber-300 drop-shadow-[0_0_10px_rgba(255,193,7,0.6)]">{score}</div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button className="mini-btn" onClick={() => toggleScore(10)}>+10</button>
+                    <button className="mini-btn" onClick={() => toggleScore(-10)}>-10</button>
+                  </div>
+                </div>
+                <p className="text-xs text-gray-400 mt-2">Radio seguirá activa hasta entrar al dashboard.</p>
+              </div>
+            </header>
 
-        </div>
-      </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {agentes.map((ag) => (
+                <article
+                  key={ag.id}
+                  className="agent-card"
+                  style={{ borderColor: ag.color, boxShadow: `0 0 18px ${ag.color}40` }}
+                  onClick={() => setAgenteActivo(ag)}
+                >
+                  <div className="overflow-hidden rounded-md border border-white/10">
+                    <img src={ag.img} alt={ag.nombre} className="w-full h-52 object-cover" />
+                  </div>
+                  <div className="mt-4 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs tracking-[0.24em] text-gray-400">EXPEDIENTE</p>
+                      <h3 className="text-xl font-black tracking-[0.16em]" style={{ color: ag.color }}>{ag.nombre}</h3>
+                      <p className="text-sm text-gray-200">{ag.rol}</p>
+                    </div>
+                    <div className="neon-dot" style={{ background: ag.color }} />
+                  </div>
+                </article>
+              ))}
+            </div>
 
-      {/* CSS */}
-      <style dangerouslySetInnerHTML={{__html: `
-        .idx-scanlines {
-          background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.2));
+            <div className="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="glass-panel p-5">
+                <p className="text-xs tracking-[0.26em] text-cyan-200 uppercase mb-2">Puntos Fuertes</p>
+                {agenteActivo ? (
+                  <>
+                    <h4 className="text-2xl font-black tracking-[0.14em]" style={{ color: agenteActivo.color }}>
+                      {agenteActivo.nombre} // {agenteActivo.rol}
+                    </h4>
+                    <ul className="mt-4 space-y-2 text-gray-100">
+                      {activeStrongPoints.map((p) => (
+                        <li key={p} className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full" style={{ background: agenteActivo.color }} />
+                          <span>{p}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p className="text-gray-400">Selecciona un agente para ver su dossier.</p>
+                )}
+              </div>
+
+              <div className="glass-panel p-5">
+                <p className="text-xs tracking-[0.26em] text-cyan-200 uppercase mb-2">Misiones</p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {misiones.map((m) => (
+                    <button
+                      key={m.id}
+                      className="mission-card"
+                      onClick={() => {
+                        if (m.href) {
+                          stopRadio();
+                          router.push(m.href);
+                        }
+                      }}
+                    >
+                      <img src={m.img} alt={m.titulo} className="w-full h-28 object-cover" />
+                      <span className="label">{m.titulo}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-3 mt-4">
+                  <button
+                    className="px-6 py-3 bg-red-600/70 hover:bg-red-500/80 border border-red-400 text-white font-black tracking-[0.16em] rounded-md"
+                    disabled={!agenteActivo || !playerName}
+                    onClick={irADashboard}
+                  >
+                    IR AL DASHBOARD
+                  </button>
+                  <button
+                    className="px-6 py-3 bg-black/70 border border-cyan-500 text-cyan-200 font-bold tracking-[0.16em] rounded-md"
+                    onClick={() => toggleScore(15)}
+                  >
+                    +15 CRÉDITOS
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <style jsx>{`
+        .scanlines {
+          background: linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0),
+            rgba(255, 255, 255, 0) 50%,
+            rgba(0, 0, 0, 0.35) 50%,
+            rgba(0, 0, 0, 0.35)
+          );
           background-size: 100% 4px;
         }
-        .idx-glitch-title {
-          position: relative;
-          text-shadow: 0.05em 0 0 rgba(255,0,0,0.75), -0.025em -0.05em 0 rgba(0,255,255,0.75), 0.025em 0.05em 0 rgba(0,0,255,0.75);
-          animation: idx-glitch-anim 500ms infinite;
+        .clip-btn {
+          clip-path: polygon(6% 0, 100% 0, 100% 74%, 94% 100%, 0 100%, 0 24%);
         }
-        .idx-glitch-btn {
-          position: relative;
-          background: rgba(10, 10, 10, 0.8);
-          border: 2px solid #ff003c;
-          color: #fff;
-          font-family: monospace;
-          font-size: 1.2rem;
-          font-weight: 900;
-          letter-spacing: 6px;
-          padding: 20px 40px;
-          width: 280px;
-          text-transform: uppercase;
+        .glass-panel {
+          background: rgba(255, 255, 255, 0.04);
+          border: 1px solid rgba(0, 229, 255, 0.25);
+          border-radius: 14px;
+          backdrop-filter: blur(15px);
+          box-shadow: 0 0 24px rgba(0, 229, 255, 0.08);
+        }
+        .agent-card {
+          background: linear-gradient(120deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.06));
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          padding: 14px;
+          border-radius: 12px;
           cursor: pointer;
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
+          backdrop-filter: blur(10px);
+        }
+        .agent-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+        }
+        .neon-dot {
+          width: 12px;
+          height: 12px;
+          border-radius: 50%;
+          box-shadow: 0 0 14px currentColor;
+        }
+        .mission-card {
+          position: relative;
+          border: 1px solid rgba(0, 229, 255, 0.25);
+          border-radius: 10px;
           overflow: hidden;
-          box-shadow: 0 0 15px rgba(255, 0, 60, 0.3), inset 0 0 10px rgba(255, 0, 60, 0.2);
-          transition: all 0.2s ease;
-          backdrop-filter: blur(4px);
-          clip-path: polygon(10% 0, 100% 0, 100% 70%, 90% 100%, 0 100%, 0 30%);
+          background: #050508;
+          box-shadow: 0 0 16px rgba(0, 229, 255, 0.1);
+          transition: transform 0.15s ease, box-shadow 0.15s ease;
         }
-        .idx-glitch-btn.idx-btn-cyan {
-          border-color: #00e5ff;
-          box-shadow: 0 0 15px rgba(0, 229, 255, 0.3), inset 0 0 10px rgba(0, 229, 255, 0.2);
-        }
-        .idx-glitch-btn:hover {
-          background: rgba(255, 0, 60, 0.2);
-          box-shadow: 0 0 30px rgba(255, 0, 60, 0.6), inset 0 0 20px rgba(255, 0, 60, 0.5);
-          text-shadow: 2px 2px 0px #000;
-        }
-        .idx-glitch-btn.idx-btn-cyan:hover {
-          background: rgba(0, 229, 255, 0.2);
-          box-shadow: 0 0 30px rgba(0, 229, 255, 0.6), inset 0 0 20px rgba(0, 229, 255, 0.5);
-        }
-        .idx-glitch-btn::before, .idx-glitch-btn::after {
-          content: attr(data-text);
+        .mission-card .label {
           position: absolute;
-          top: 0;
+          bottom: 0;
           left: 0;
-          width: 100%;
-          height: 100%;
-          background: rgba(0,0,0,0.9);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: #fff;
-          z-index: 5;
-          opacity: 0;
-        }
-        .idx-glitch-btn:hover::before {
-          animation: idx-glitch-btn-anim 0.3s cubic-bezier(.25, .46, .45, .94) both infinite;
+          right: 0;
+          padding: 8px;
+          background: rgba(0, 0, 0, 0.8);
           color: #00e5ff;
-          opacity: 1;
+          font-weight: 900;
+          letter-spacing: 0.14em;
+          text-align: center;
+          text-transform: uppercase;
+          backdrop-filter: blur(6px);
+          border-top: 1px solid rgba(0, 229, 255, 0.3);
         }
-        .idx-glitch-btn:hover::after {
-          animation: idx-glitch-btn-anim 0.3s cubic-bezier(.25, .46, .45, .94) reverse both infinite;
-          color: #ff003c;
-          opacity: 1;
+        .mission-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 0 28px rgba(0, 229, 255, 0.35);
         }
-        @keyframes idx-glitch-anim {
-          0% { text-shadow: 0.05em 0 0 rgba(255,0,0,0.75), -0.05em -0.025em 0 rgba(0,255,255,0.75), -0.025em 0.05em 0 rgba(0,0,255,0.75); }
-          14% { text-shadow: 0.05em 0 0 rgba(255,0,0,0.75), -0.05em -0.025em 0 rgba(0,255,255,0.75), -0.025em 0.05em 0 rgba(0,0,255,0.75); }
-          15% { text-shadow: -0.05em -0.025em 0 rgba(255,0,0,0.75), 0.025em 0.025em 0 rgba(0,255,255,0.75), -0.05em -0.05em 0 rgba(0,0,255,0.75); }
-          49% { text-shadow: -0.05em -0.025em 0 rgba(255,0,0,0.75), 0.025em 0.025em 0 rgba(0,255,255,0.75), -0.05em -0.05em 0 rgba(0,0,255,0.75); }
-          50% { text-shadow: 0.025em 0.05em 0 rgba(255,0,0,0.75), 0.05em 0 0 rgba(0,255,255,0.75), 0 -0.05em 0 rgba(0,0,255,0.75); }
-          99% { text-shadow: 0.025em 0.05em 0 rgba(255,0,0,0.75), 0.05em 0 0 rgba(0,255,255,0.75), 0 -0.05em 0 rgba(0,0,255,0.75); }
-          100% { text-shadow: -0.025em 0 0 rgba(255,0,0,0.75), -0.025em -0.025em 0 rgba(0,255,255,0.75), -0.025em -0.05em 0 rgba(0,0,255,0.75); }
+        .mini-btn {
+          padding: 8px 10px;
+          background: rgba(0, 229, 255, 0.12);
+          border: 1px solid rgba(0, 229, 255, 0.4);
+          color: #e2f6ff;
+          font-weight: 800;
+          border-radius: 6px;
         }
-        @keyframes idx-glitch-btn-anim {
-          0% { clip-path: polygon(0 2%, 100% 2%, 100% 5%, 0 5%); transform: translate(-2px, 2px); }
-          20% { clip-path: polygon(0 15%, 100% 15%, 100% 15%, 0 15%); transform: translate(2px, -2px); }
-          40% { clip-path: polygon(0 10%, 100% 10%, 100% 20%, 0 20%); transform: translate(-2px, 2px); }
-          60% { clip-path: polygon(0 80%, 100% 80%, 100% 80%, 0 80%); transform: translate(2px, -2px); }
-          80% { clip-path: polygon(0 50%, 100% 50%, 100% 55%, 0 55%); transform: translate(-2px, 2px); }
-          100% { clip-path: polygon(0 70%, 100% 70%, 100% 80%, 0 80%); transform: translate(2px, -2px); }
-        }
-      `}} />
+      `}</style>
     </main>
   );
 }

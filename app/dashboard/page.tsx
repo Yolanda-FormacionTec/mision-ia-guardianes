@@ -1,320 +1,183 @@
 "use client";
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useGame } from "@/app/context/GameContext";
+import { audioManager } from "@/lib/audioManager";
+
+type Zona = "laboratorio" | "brecha";
 
 export default function Dashboard() {
   const router = useRouter();
+  const { xp, coins, breachUnlocked, protocolTriggered, acknowledgeProtocol } = useGame();
   const [agente, setAgente] = useState<any>(null);
+  const [zona, setZona] = useState<Zona>("laboratorio");
+  const [showThanks, setShowThanks] = useState(false);
+  const [playerName, setPlayerName] = useState<string>("");
+  const [score, setScore] = useState<number>(0);
 
-  // LÓGICA INTACTA: Recuperación del perfil del agente
   useEffect(() => {
-    const datos = localStorage.getItem('agente_activo');
+    const datos = localStorage.getItem("agente_activo");
     if (datos) {
       setAgente(JSON.parse(datos));
     } else {
-      router.push('/seleccion');
+      router.push("/seleccion");
+      return;
     }
+
+    const nombre = localStorage.getItem("guardianes_nombre");
+    if (nombre) setPlayerName(nombre);
+    const storedScore = localStorage.getItem("guardianes_score");
+    if (storedScore) setScore(parseInt(storedScore, 10));
+
+    return () => audioManager.killSwitch();
   }, [router]);
 
-  // Pantalla de carga mientras se obtienen los datos
+  useEffect(() => {
+    if (protocolTriggered) audioManager.playEffect("alarm");
+  }, [protocolTriggered]);
+
   if (!agente) {
     return (
-      <div className="h-screen w-screen bg-[#050508] text-[#00e5ff] flex items-center justify-center font-mono text-2xl animate-pulse tracking-[10px]">
-        ENLAZANDO CON SERVIDOR CENTRAL...
+      <div className="h-screen w-screen bg-[#011627] text-[#9ad9ff] flex items-center justify-center font-mono text-xl animate-pulse tracking-[6px]">
+        ENLAZANDO CON CENTRO DE MANDO...
       </div>
     );
   }
 
+  const cambiarZona = (next: Zona) => {
+    audioManager.killSwitch();
+    audioManager.playEffect("click");
+    setZona(next);
+  };
+
+  const abrirRuta = (path: string) => {
+    audioManager.killSwitch();
+    audioManager.playEffect("click");
+    router.push(path);
+  };
+
   return (
-    <main className="stx-dashboard-wrapper p-4 md:p-10 min-h-screen overflow-x-hidden">
-      
-      <div className="max-w-7xl mx-auto relative z-10">
-        
-        {/* =========================================
-            CABECERA: DATOS DEL AGENTE
-            ========================================= */}
-        <header className="stx-header-panel">
-           <div>
-             <h1 className="text-3xl md:text-5xl font-black text-white tracking-[4px] uppercase stx-title-glitch drop-shadow-[0_0_8px_rgba(0,229,255,0.3)]">
-               CUARTEL GENERAL
-             </h1>
-             <p className="text-gray-400 text-xs md:text-sm tracking-widest mt-2 uppercase">
-               Red Segura // Enlace Estable
-             </p>
-           </div>
-           
-           <div className="stx-avatar-box">
-              <div className="text-right hidden sm:block">
-                <p className="text-[#00e5ff] font-black text-sm uppercase tracking-widest">{agente.nombre}</p>
-                <p className="text-gray-400 text-[10px] font-bold uppercase">AGENTE // {agente.clase}</p>
-              </div>
-              <img src={`/${agente.id}.jpg`} alt={agente.nombre} className="stx-avatar-img" />
-           </div>
-        </header>
+    <main className={`cmd-wrap ${protocolTriggered ? "cmd-flash" : ""}`}>
+      <style dangerouslySetInnerHTML={{ __html: `
+         .cmd-wrap { min-height: 100vh; padding: 18px; background: radial-gradient(circle at 30% 0%, rgba(231,29,54,.14), transparent 46%), #011627; color: #fff; font-family: monospace; position: relative; overflow: hidden; }
+         .glass { background: rgba(255,255,255,.06); backdrop-filter: blur(15px); border: 1px solid rgba(154,217,255,.25); border-radius: 14px; }
+         .arcade { border: 1px solid #E71D36; border-bottom: 4px solid #8f1322; box-shadow: 0 0 16px rgba(231,29,54,.35); }
+         .agent-card { padding: 16px; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
+        .energy { height: 10px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
+        .energy > span { height: 100%; display: block; background: linear-gradient(90deg,#E71D36,#ff8798); box-shadow: 0 0 12px rgba(231,29,54,.7); }
+        .zone-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap: 14px; margin-top: 16px; }
+        .zone { padding: 16px; position: relative; overflow: hidden; }
+        .zone h3 { font-weight: 900; letter-spacing: .16rem; margin-bottom: 8px; }
+        .zone p { color: #cde8ff; font-size: .86rem; line-height: 1.45; }
+        .btn { width: 100%; margin-top: 12px; background: rgba(231,29,54,.2); color: #fff; border: 1px solid #E71D36; border-bottom: 4px solid #8f1322; border-radius: 8px; padding: 11px; font-weight: 900; letter-spacing: .12rem; cursor: pointer; }
+        .btn:hover { filter: brightness(1.1); }
+        .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+        .tab { min-width: 180px; border-radius: 8px; padding: 10px; cursor: pointer; font-weight: 900; letter-spacing: .12rem; border: 1px solid rgba(154,217,255,.3); color: #9ad9ff; background: rgba(255,255,255,.03); }
+        .tab.active { color: #fff; border-color: #E71D36; box-shadow: 0 0 14px rgba(231,29,54,.45); }
+        .locked::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.08), rgba(255,255,255,.08) 2px, transparent 2px, transparent 4px); animation: static .2s linear infinite; }
+        .locked-label { margin-top: 12px; font-size: .76rem; color: #ff8c9a; letter-spacing: .1rem; }
+        .thanks-modal { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: grid; place-items: center; z-index: 80; }
+         .thanks-shell { width: min(860px, 94vw); padding: 16px; }
+         .cmd-flash { animation: redflash .35s linear 6; }
+         .protocol { position: fixed; inset: 0; z-index: 90; background: rgba(231,29,54,.2); display: grid; place-items: center; }
+         .protocol-box { width: min(520px, 90vw); padding: 20px; text-align: center; border: 1px solid #E71D36; background: rgba(1,22,39,.95); box-shadow: 0 0 30px rgba(231,29,54,.45); }
+         @keyframes static { from { transform: translateY(0) } to { transform: translateY(4px) } }
+         @keyframes redflash { 50% { filter: saturate(1.6) brightness(1.3); } }
+         .scanlines { position: absolute; inset: 0; pointer-events: none; opacity: .18; background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.35) 50%, rgba(0,0,0,0.35)); background-size: 100% 4px; z-index: 1; }
+      ` }} />
 
-        {/* =========================================
-            SECCIÓN 1: ARCHIVOS DE MATERIAS
-            ========================================= */}
-        <section className="mb-14">
-          <h2 className="text-lg text-white font-black tracking-widest uppercase mb-6 flex items-center gap-3 drop-shadow-md">
-            <span className="w-2 h-2 bg-[#00e5ff] rounded-full shadow-[0_0_10px_#00e5ff]"></span>
-            ARCHIVOS DE MATERIAS
-          </h2>
-          
-          <div className="stx-grid-asignaturas">
-            
-            {/* LENGUA (AHORA ENLAZADA A LA MISIÓN ARCADE CON SU COLOR TEMÁTICO) */}
-            <div className="stx-card-asignatura group stx-card-purple" onClick={() => router.push('/dashboard/archivo/lengua')}>
-               <img src="/subjects/lengua.jpg" alt="Lengua" className="stx-img-asignatura stx-img-purple" onError={(e) => e.currentTarget.src = 'https://via.placeholder.com/300x300/111/8b5cf6?text=LENGUA'} />
-               <div className="stx-label-asignatura stx-label-purple">LENGUA</div>
-            </div>
+      <div className="scanlines" />
 
-            {/* MATEMÁTICAS (Pendiente de ruta) */}
-            <div className="stx-card-asignatura group" onClick={() => router.push('#')}>
-               <img src="/subjects/mates.jpg" alt="Matemáticas" className="stx-img-asignatura" onError={(e) => e.currentTarget.src = 'https://via.placeholder.com/300x300/111/00e5ff?text=MATE'} />
-               <div className="stx-label-asignatura">MATEMÁTICAS</div>
-            </div>
-            
-            {/* NATURALES (Pendiente de ruta) */}
-            <div className="stx-card-asignatura group" onClick={() => router.push('#')}>
-               <img src="/subjects/naturales.jpg" alt="Naturales" className="stx-img-asignatura" onError={(e) => e.currentTarget.src = 'https://via.placeholder.com/300x300/111/00e5ff?text=NATURALES'} />
-               <div className="stx-label-asignatura">NATURALES</div>
-            </div>
+      <section className="glass agent-card">
+        <img src={`/perfiles/${(agente?.id || "").charAt(0).toUpperCase() + (agente?.id || "").slice(1)}.jpg`} alt={agente.nombre} style={{ width: 78, height: 78, borderRadius: 10, objectFit: "cover", border: "2px solid #9ad9ff" }} />
+        <div>
+          <p style={{ color: "#9ad9ff", fontSize: ".7rem", letterSpacing: ".18rem" }}>EXPEDIENTE CLASIFICADO</p>
+          <h1 style={{ fontWeight: 900, letterSpacing: ".18rem", fontSize: "1.15rem" }}>{agente.nombre} // {agente.clase || agente.rol || "AGENTE"}</h1>
+          <p style={{ color: "#cde8ff", fontSize: ".82rem" }}>Energía Estelar: {xp}/100</p>
+          <div className="energy"><span style={{ width: `${Math.min(100, xp)}%` }} /></div>
+        </div>
+        <div style={{ textAlign: "right" }}>
+          <p style={{ color: "#9ad9ff", fontSize: ".7rem", letterSpacing: ".18rem" }}>BANCO GLOBAL</p>
+          <p style={{ fontWeight: 900, color: "#ffd166", fontSize: "1.4rem" }}>{coins} 🪙</p>
+          <button className="tab" onClick={() => setShowThanks(true)}>VER VIDEO SARA</button>
+        </div>
+      </section>
 
-            {/* INGLÉS (Pendiente de ruta) */}
-            <div className="stx-card-asignatura group" onClick={() => router.push('#')}>
-               <img src="/subjects/ingles.jpg" alt="Inglés" className="stx-img-asignatura" onError={(e) => e.currentTarget.src = 'https://via.placeholder.com/300x300/111/00e5ff?text=INGLES'} />
-               <div className="stx-label-asignatura">INGLÉS</div>
-            </div>
+      <section className="glass" style={{ padding: 16, marginTop: 14, display: "flex", gap: 12, alignItems: "center" }}>
+        <div style={{ flex: 1 }}>
+          <p style={{ color: "#9ad9ff", fontSize: ".7rem", letterSpacing: ".18rem" }}>AGENTE ACTIVO</p>
+          <h3 style={{ fontWeight: 900, letterSpacing: ".16rem" }}>{playerName || agente?.real || agente?.nombre || "SIN NOMBRE"}</h3>
+        </div>
+        <div style={{ textAlign: "right" }}>
+          <p style={{ color: "#9ad9ff", fontSize: ".7rem", letterSpacing: ".18rem" }}>PUNTUACIÓN GUARDADA</p>
+          <p style={{ fontWeight: 900, color: "#ffd166", fontSize: "1.4rem" }}>{score} ⚡</p>
+        </div>
+      </section>
 
-            {/* SOCIALES (Misión Completada) */}
-            <div className="stx-card-asignatura group stx-card-purple" onClick={() => router.push('/dashboard/archivo/sociales')}>
-               <img src="/subjects/sociales.jpg" alt="Sociales" className="stx-img-asignatura stx-img-purple" onError={(e) => e.currentTarget.src = 'https://via.placeholder.com/300x300/111/8b5cf6?text=SOCIALES'} />
-               <div className="stx-label-asignatura stx-label-purple">SOCIALES</div>
-            </div>
-
-          </div>
-        </section>
-
-        {/* =========================================
-            SECCIÓN 2: MISIONES DE CAMPO
-            ========================================= */}
-        <section>
-          <h2 className="text-lg text-white font-black tracking-widest uppercase mb-6 flex items-center gap-3 drop-shadow-md">
-            <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse shadow-[0_0_10px_red]"></span>
-            MISIONES DE CAMPO
-          </h2>
-
-          <div className="stx-grid-misiones">
-             
-             {/* MISIÓN 1: COPÉRNICO */}
-             <div className="stx-card-mision mision-cyan group max-w-2xl">
-                <div>
-                  <div className="text-[#00e5ff] font-black text-3xl mb-3 opacity-80 group-hover:opacity-100 transition-opacity">01</div>
-                  <h2 className="text-xl font-black text-white mb-2 uppercase tracking-widest">OPERACIÓN SATÉLITE</h2>
-                  <p className="text-sm text-gray-400 italic leading-relaxed">
-                    Conexión directa con radar Copernicus. Rastrea temperaturas y calcula la media aritmética para prever anomalías climáticas críticas.
-                  </p>
-                </div>
-                <button 
-                  onClick={() => router.push('/dashboard/misiones/operacion')} 
-                  className="stx-btn stx-btn-cyan"
-                >
-                  INICIAR MISIÓN
-                </button>
-             </div>
-
-          </div>
-        </section>
-
+      <div className="tabs">
+        <button className={`tab ${zona === "laboratorio" ? "active" : ""}`} onClick={() => cambiarZona("laboratorio")}>ZONA 1: LABORATORIO</button>
+        <button className={`tab ${zona === "brecha" ? "active" : ""}`} onClick={() => cambiarZona("brecha")}>ZONA 2: LA BRECHA</button>
       </div>
 
-      {/* =========================================
-          ESTILOS CSS BLINDADOS
-          ========================================= */}
-      <style dangerouslySetInnerHTML={{__html: `
-        .stx-dashboard-wrapper {
-          background-color: #050508;
-          background-image: 
-            radial-gradient(circle at 50% 0%, rgba(0, 229, 255, 0.05) 0%, transparent 60%),
-            linear-gradient(rgba(15, 15, 20, 0.8) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(15, 15, 20, 0.8) 1px, transparent 1px);
-          background-size: 100% 100%, 30px 30px, 30px 30px;
-          font-family: monospace;
-        }
+      {zona === "laboratorio" && (
+        <section className="zone-grid">
+          <article className="glass zone">
+            <h3>MISIÓN LENGUA</h3>
+            <p>Polisemia, signos de interrogación, semántica y juegos arcade lingüísticos.</p>
+            <button className="btn arcade" onClick={() => abrirRuta("/dashboard/archivo/lengua")}>ABRIR LABORATORIO LENGUA</button>
+          </article>
+          <article className="glass zone">
+            <h3>MISIÓN SOCIALES</h3>
+            <p>Agua, aire, sectores económicos y comercio con recompensas de Energía Estelar.</p>
+            <button className="btn arcade" onClick={() => abrirRuta("/dashboard/archivo/sociales")}>ABRIR LABORATORIO SOCIALES</button>
+          </article>
+          <article className="glass zone">
+            <h3>MISIÓN INGLÉS</h3>
+            <p>Desafío de deportes y vocabulario táctico para entrenamiento de campo.</p>
+            <button className="btn arcade" onClick={() => abrirRuta("/hub/sociales")}>ENTRAR A DEPORTES</button>
+          </article>
+        </section>
+      )}
 
-        .stx-header-panel {
-          display: flex;
-          flex-wrap: wrap;
-          justify-content: space-between;
-          align-items: center;
-          gap: 1.5rem;
-          border-bottom: 2px solid rgba(0, 229, 255, 0.2);
-          padding-bottom: 1.5rem;
-          margin-bottom: 2.5rem;
-        }
+      {zona === "brecha" && (
+        <section className="zone-grid">
+          <article className={`glass zone ${breachUnlocked ? "" : "locked"}`}>
+            <h3>PORTAL ÉTICA IA</h3>
+            <p>Zona de decisiones críticas sobre IA responsable, privacidad y sesgos algorítmicos.</p>
+            {!breachUnlocked ? (
+              <p className="locked-label">BLOQUEADA // REQUIERE 100 ENERGÍA ESTELAR</p>
+            ) : (
+              <button className="btn arcade" onClick={() => abrirRuta("/clasificado")}>CRUZAR LA BRECHA</button>
+            )}
+          </article>
+        </section>
+      )}
 
-        .stx-avatar-box {
-          display: flex;
-          align-items: center;
-          gap: 1.2rem;
-          background: rgba(0, 0, 0, 0.6);
-          border: 1px solid rgba(0, 229, 255, 0.3);
-          padding: 0.75rem 1.2rem;
-          border-radius: 8px;
-          box-shadow: 0 0 15px rgba(0, 229, 255, 0.05);
-          backdrop-filter: blur(4px);
-        }
+      {showThanks && (
+        <div className="thanks-modal" onClick={() => { audioManager.killSwitch(); setShowThanks(false); }}>
+          <div className="glass thanks-shell" onClick={(e) => e.stopPropagation()}>
+            <video controls playsInline className="w-full rounded-lg border border-[#E71D36]">
+              <source src="/videos/sara.mp4" type="video/mp4" />
+            </video>
+            <p style={{ marginTop: 10, textAlign: "center", color: "#ffd7de", letterSpacing: ".08rem" }}>
+              Gracias, Sara García, por enviarnos este material.
+            </p>
+          </div>
+        </div>
+      )}
 
-        .stx-avatar-img {
-          width: 65px;
-          height: 65px;
-          object-fit: cover;
-          border-radius: 6px;
-          border: 2px solid #00e5ff;
-          box-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
-          filter: contrast(110%) saturate(90%);
-        }
-
-        .stx-grid-asignaturas {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-          gap: 1.5rem;
-          justify-items: center;
-        }
-
-        .stx-card-asignatura {
-          width: 100%;
-          max-width: 200px;
-          aspect-ratio: 1 / 1;
-          background: #000;
-          border: 2px solid #1e293b;
-          border-radius: 8px;
-          overflow: hidden;
-          position: relative;
-          cursor: pointer;
-          transition: all 0.3s ease;
-          box-shadow: 0 5px 15px rgba(0,0,0,0.8);
-        }
-
-        .stx-card-asignatura:hover {
-          border-color: #00e5ff;
-          box-shadow: 0 0 20px rgba(0, 229, 255, 0.4), inset 0 0 10px rgba(0, 229, 255, 0.2);
-          transform: translateY(-4px);
-        }
-
-        /* Variación Temática: PURPLE (Para Lengua y Sociales) */
-        .stx-card-purple:hover {
-          border-color: #8b5cf6 !important;
-          box-shadow: 0 0 20px rgba(139, 92, 246, 0.4), inset 0 0 10px rgba(139, 92, 246, 0.2) !important;
-        }
-        .stx-card-purple:hover .stx-label-purple {
-          border-top-color: rgba(139, 92, 246, 0.5);
-          color: #8b5cf6;
-        }
-
-        .stx-img-asignatura {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          filter: grayscale(40%) brightness(0.8) contrast(120%);
-          transition: all 0.3s ease;
-        }
-
-        .stx-card-asignatura:hover .stx-img-asignatura {
-          filter: grayscale(0%) brightness(1) contrast(110%);
-          transform: scale(1.05);
-        }
-
-        .stx-label-asignatura {
-          position: absolute;
-          bottom: 0;
-          left: 0;
-          width: 100%;
-          background: rgba(0, 0, 0, 0.85);
-          color: #00e5ff;
-          font-weight: 900;
-          text-align: center;
-          padding: 0.6rem;
-          font-size: 0.85rem;
-          letter-spacing: 2px;
-          text-transform: uppercase;
-          backdrop-filter: blur(4px);
-          border-top: 1px solid rgba(0, 229, 255, 0.3);
-          transition: all 0.3s ease;
-        }
-        
-        .stx-label-purple {
-          color: #8b5cf6;
-          border-top: 1px solid rgba(139, 92, 246, 0.3);
-        }
-
-        .stx-grid-misiones {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-          gap: 2rem;
-        }
-
-        .stx-card-mision {
-          background: rgba(10, 15, 25, 0.9);
-          border: 1px solid #1e293b;
-          border-radius: 12px;
-          padding: 2rem;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          transition: all 0.3s ease;
-          position: relative;
-          overflow: hidden;
-          box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-        }
-
-        .stx-card-mision::before {
-          content: '';
-          position: absolute;
-          top: 0; left: 0; width: 4px; height: 100%;
-          background: #334155;
-          transition: background 0.3s ease;
-        }
-
-        .stx-card-mision.mision-cyan:hover {
-          border-color: rgba(0, 229, 255, 0.5);
-          box-shadow: 0 10px 40px rgba(0, 229, 255, 0.15);
-        }
-        .stx-card-mision.mision-cyan:hover::before { background: #00e5ff; }
-
-        .stx-btn {
-          width: 100%;
-          min-height: 50px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          font-family: monospace;
-          font-weight: 900;
-          font-size: 0.9rem;
-          letter-spacing: 3px;
-          text-transform: uppercase;
-          border-radius: 6px;
-          transition: all 0.2s ease;
-          cursor: pointer;
-          margin-top: 2rem;
-        }
-
-        .stx-btn-cyan {
-          background: rgba(0, 229, 255, 0.05);
-          color: #00e5ff;
-          border: 1px solid rgba(0, 229, 255, 0.5);
-        }
-        .stx-btn-cyan:hover {
-          background: rgba(0, 229, 255, 0.2);
-          box-shadow: 0 0 20px rgba(0, 229, 255, 0.3), inset 0 0 10px rgba(0, 229, 255, 0.2);
-          text-shadow: 0 0 5px #00e5ff;
-        }
-
-        .stx-title-glitch {
-          text-shadow: 2px 0 0 rgba(255, 0, 60, 0.5), -2px 0 0 rgba(0, 229, 255, 0.5);
-        }
-      `}} />
+      {protocolTriggered && (
+        <div className="protocol">
+          <div className="protocol-box">
+            <h2 style={{ fontWeight: 900, color: "#ff7f8e", letterSpacing: ".18rem" }}>PROTOCOLO DE APERTURA</h2>
+            <p style={{ margin: "12px 0", color: "#ffe2e7", fontSize: ".92rem" }}>
+              Alarma hidráulica activa. Portal de Ética desbloqueado por superar 100 puntos.
+            </p>
+            <button className="btn arcade" onClick={() => { audioManager.killSwitch(); acknowledgeProtocol(); }}>CONTINUAR</button>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

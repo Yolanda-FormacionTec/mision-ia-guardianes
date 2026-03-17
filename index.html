@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guardianes IA - Centro de Mando</title>
+    <style>
+        :root {
+            --bg-deep: #011627;
+            --neon-red: #E71D36;
+            --neon-cyan: #2EC4B6;
+            --glass: rgba(1, 22, 39, 0.8);
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            background: var(--bg-deep);
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        /* --- PANTALLAS --- */
+        .screen {
+            position: absolute; width: 100%; height: 100%;
+            display: none; flex-direction: column;
+            justify-content: center; align-items: center;
+        }
+        .active { display: flex; }
+
+        /* --- INTRO --- */
+        #video-bg {
+            position: fixed; right: 0; bottom: 0;
+            min-width: 100%; min-height: 100%;
+            object-fit: cover; z-index: -1;
+        }
+
+        .btn-start {
+            padding: 20px 50px;
+            font-size: 24px;
+            background: black;
+            color: var(--neon-red);
+            border: 2px solid var(--neon-red);
+            cursor: pointer;
+            box-shadow: 0 0 15px var(--neon-red);
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            transition: 0.3s;
+        }
+
+        .btn-start:hover {
+            background: var(--neon-red);
+            color: white;
+        }
+
+        /* --- SELECCIÓN DE AGENTES --- */
+        .grid-perfiles {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .card-agente {
+            background: var(--glass);
+            border: 1px solid var(--neon-cyan);
+            padding: 15px;
+            text-align: center;
+            border-radius: 10px;
+            transition: 0.3s;
+            cursor: pointer;
+        }
+
+        .card-agente:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 0 20px var(--neon-cyan);
+        }
+
+        .card-agente img {
+            width: 150px; height: 150px;
+            border-radius: 5px;
+            object-fit: cover;
+        }
+
+        /* --- DASHBOARD MISIONES --- */
+        .grid-misiones {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .mission-card {
+            width: 200px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid white;
+            text-align: center;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .mission-card img { width: 100%; border-radius: 5px; }
+
+        .hud {
+            position: absolute; top: 20px; right: 20px;
+            background: var(--neon-red);
+            padding: 10px 20px;
+            font-weight: bold;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <section id="screen-entry" class="screen active">
+        <video id="video-intro" autoplay muted playsinline>
+            <source src="public/videos/entrada.mp4" type="video/mp4">
+        </video>
+        <button class="btn-start" onclick="iniciarMision()">ENTRAR</button>
+    </section>
+
+    <section id="screen-sintonia" class="screen">
+        <video id="video-sintonia" autoplay playsinline>
+            <source src="public/videos/akadarce.mp4" type="video/mp4">
+        </video>
+        <audio id="radio" src="public/audio/radio.mp3" loop></audio>
+        <div class="hud">SINTONIZANDO SEÑAL // RADIO ACTIVA</div>
+    </section>
+
+    <section id="screen-selection" class="screen">
+        <h1 style="color: var(--neon-cyan); text-shadow: 0 0 10px var(--neon-cyan);">SELECCIONA TU AGENTE</h1>
+        <div style="margin-bottom:20px; display:flex; gap:10px; align-items:center;">
+            <input id="input-nombre" placeholder="Tu nombre" style="padding:10px; background:black; border:1px solid var(--neon-cyan); color:white;">
+            <button class="btn-start" style="padding:10px 20px; font-size:16px;" onclick="guardarNombre()">GUARDAR</button>
+        </div>
+        <div class="grid-perfiles" id="container-perfiles"></div>
+    </section>
+
+    <section id="screen-dashboard" class="screen">
+        <div class="hud">CRÉDITOS: <span id="score">0</span></div>
+        <div id="agente-header"></div>
+        <h2 style="margin-top: 40px;">MISIONES DISPONIBLES</h2>
+        <div class="grid-misiones" id="container-misiones"></div>
+    </section>
+
+    <script>
+        const config = {
+            agentes: ['Axel', 'Cesar', 'Iris', 'Kai', 'Shara', 'Zoe'],
+            materias: ['ingles', 'lengua', 'mates', 'naturales', 'sociales']
+        };
+
+        let score = parseInt(localStorage.getItem('guardianes_score') || '0');
+        let agenteActivo = localStorage.getItem('guardianes_agente') || null;
+        let nombreGuard = localStorage.getItem('guardianes_nombre') || '';
+
+        const audioRadio = document.getElementById('radio');
+        const videoSintonia = document.getElementById('video-sintonia');
+
+        function iniciarMision() {
+            if(audioRadio) audioRadio.play();
+            cambiarPantalla('screen-sintonia');
+            if(videoSintonia) {
+                videoSintonia.onended = () => {
+                    cambiarPantalla('screen-selection');
+                    renderPerfiles();
+                    pintarLogin();
+                };
+            } else {
+                setTimeout(() => {
+                    cambiarPantalla('screen-selection');
+                    renderPerfiles();
+                    pintarLogin();
+                }, 1200);
+            }
+        }
+
+        function guardarNombre() {
+            const input = document.getElementById('input-nombre');
+            if(input && input.value.trim()) {
+                nombreGuard = input.value.trim();
+                localStorage.setItem('guardianes_nombre', nombreGuard);
+                alert('Nombre guardado en localStorage');
+            }
+        }
+
+        function cambiarPantalla(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function pintarLogin() {
+            const input = document.getElementById('input-nombre');
+            if(input) input.value = nombreGuard;
+        }
+
+        function renderPerfiles() {
+            const container = document.getElementById('container-perfiles');
+            container.innerHTML = config.agentes.map(nombre => `
+                <div class="card-agente" onclick="seleccionarAgente('${nombre}')">
+                    <img src="public/perfiles/${nombre}.jpg" alt="${nombre}">
+                    <h3>${nombre}</h3>
+                </div>
+            `).join('');
+        }
+
+        function seleccionarAgente(nombre) {
+            agenteActivo = nombre;
+            localStorage.setItem('guardianes_agente', nombre);
+            localStorage.setItem('guardianes_score', score.toString());
+            cambiarPantalla('screen-dashboard');
+            renderDashboard();
+        }
+
+        function renderDashboard() {
+            document.getElementById('score').innerText = score;
+            document.getElementById('agente-header').innerHTML = `
+                <img src="public/perfiles/${agenteActivo}.jpg" style="width: 80px; border-radius: 50%; border: 2px solid white;">
+                <h3>Agente: ${agenteActivo} ${nombreGuard ? '//' + nombreGuard : ''}</h3>
+            `;
+
+            const container = document.getElementById('container-misiones');
+            container.innerHTML = config.materias.map(materia => `
+                <div class="mission-card" onclick="alert('Iniciando misión de ${materia}')">
+                    <img src="public/asignaturas/${materia}.jpg">
+                    <p>${materia.toUpperCase()}</p>
+                </div>
+            `).join('');
+        }
+
+        // AUTO ARRANQUE SI YA HAY AGENTE
+        if(agenteActivo){
+            cambiarPantalla('screen-dashboard');
+            renderPerfiles();
+            renderDashboard();
+        }
+    </script>
+</body>
+</html>

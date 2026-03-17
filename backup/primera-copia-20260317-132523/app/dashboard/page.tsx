@@ -1,0 +1,206 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useGame } from "@/app/context/GameContext";
+import { audioManager } from "@/lib/audioManager";
+
+type Zona = "laboratorio" | "brecha";
+
+export default function Dashboard() {
+  const router = useRouter();
+  const { xp, coins, breachUnlocked, protocolTriggered, acknowledgeProtocol } = useGame();
+  const [agente, setAgente] = useState<any>(null);
+  const [zona, setZona] = useState<Zona>("laboratorio");
+  const [showThanks, setShowThanks] = useState(false);
+  const [playerName, setPlayerName] = useState<string>("");
+  const [score, setScore] = useState<number>(0);
+
+  useEffect(() => {
+    const datos = localStorage.getItem("agente_activo");
+    if (datos) {
+      setAgente(JSON.parse(datos));
+    } else {
+      router.push("/seleccion");
+      return;
+    }
+
+    const nombre = localStorage.getItem("guardianes_nombre");
+    if (nombre) setPlayerName(nombre);
+    const storedScore = localStorage.getItem("guardianes_score");
+    if (storedScore) setScore(parseInt(storedScore, 10));
+
+    return () => audioManager.killSwitch();
+  }, [router]);
+
+  useEffect(() => {
+    if (protocolTriggered) audioManager.playEffect("alarm");
+  }, [protocolTriggered]);
+
+  if (!agente) {
+    return (
+      <div className="h-screen w-screen bg-[#011627] text-[#9ad9ff] flex items-center justify-center font-mono text-xl animate-pulse tracking-[6px]">
+        ENLAZANDO CON CENTRO DE MANDO...
+      </div>
+    );
+  }
+
+  const cambiarZona = (next: Zona) => {
+    audioManager.killSwitch();
+    audioManager.playEffect("click");
+    setZona(next);
+  };
+
+  const abrirRuta = (path: string) => {
+    audioManager.killSwitch();
+    audioManager.playEffect("click");
+    router.push(path);
+  };
+
+  return (
+    <main className={`cmd-wrap ${protocolTriggered ? "cmd-flash" : ""}`}>
+      <style dangerouslySetInnerHTML={{ __html: `
+         .cmd-wrap { min-height: 100vh; padding: 18px; background: radial-gradient(circle at 30% 0%, rgba(231,29,54,.14), transparent 46%), #011627; color: #fff; font-family: monospace; position: relative; overflow: hidden; }
+         .glass { background: rgba(255,255,255,.06); backdrop-filter: blur(15px); border: 1px solid rgba(154,217,255,.25); border-radius: 14px; }
+         .arcade { border: 1px solid #E71D36; border-bottom: 4px solid #8f1322; box-shadow: 0 0 16px rgba(231,29,54,.35); }
+         .agent-card { padding: 16px; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
+        .energy { height: 10px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
+        .energy > span { height: 100%; display: block; background: linear-gradient(90deg,#E71D36,#ff8798); box-shadow: 0 0 12px rgba(231,29,54,.7); }
+        .zone-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap: 14px; margin-top: 16px; }
+        .zone { padding: 16px; position: relative; overflow: hidden; }
+        .zone-media { width: 100%; height: 140px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(154,217,255,.25); margin-bottom: 10px; }
+        .zone h3 { font-weight: 900; letter-spacing: .16rem; margin-bottom: 8px; }
+        .zone p { color: #cde8ff; font-size: .86rem; line-height: 1.45; }
+        .btn { width: 100%; margin-top: 12px; background: rgba(231,29,54,.2); color: #fff; border: 1px solid #E71D36; border-bottom: 4px solid #8f1322; border-radius: 8px; padding: 11px; font-weight: 900; letter-spacing: .12rem; cursor: pointer; }
+        .btn:hover { filter: brightness(1.1); }
+        .btn[disabled] { opacity: .45; cursor: not-allowed; filter: none; }
+        .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+        .tab { min-width: 180px; border-radius: 8px; padding: 10px; cursor: pointer; font-weight: 900; letter-spacing: .12rem; border: 1px solid rgba(154,217,255,.3); color: #9ad9ff; background: rgba(255,255,255,.03); }
+        .tab.active { color: #fff; border-color: #E71D36; box-shadow: 0 0 14px rgba(231,29,54,.45); }
+        .locked::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.08), rgba(255,255,255,.08) 2px, transparent 2px, transparent 4px); animation: static .2s linear infinite; }
+        .locked-label { margin-top: 12px; font-size: .76rem; color: #ff8c9a; letter-spacing: .1rem; }
+        .thanks-modal { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: grid; place-items: center; z-index: 80; }
+         .thanks-shell { width: min(860px, 94vw); padding: 16px; }
+         .cmd-flash { animation: redflash .35s linear 6; }
+         .protocol { position: fixed; inset: 0; z-index: 90; background: rgba(231,29,54,.2); display: grid; place-items: center; }
+         .protocol-box { width: min(520px, 90vw); padding: 20px; text-align: center; border: 1px solid #E71D36; background: rgba(1,22,39,.95); box-shadow: 0 0 30px rgba(231,29,54,.45); }
+         @keyframes static { from { transform: translateY(0) } to { transform: translateY(4px) } }
+         @keyframes redflash { 50% { filter: saturate(1.6) brightness(1.3); } }
+         .scanlines { position: absolute; inset: 0; pointer-events: none; opacity: .18; background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.35) 50%, rgba(0,0,0,0.35)); background-size: 100% 4px; z-index: 1; }
+      ` }} />
+
+      <div className="scanlines" />
+
+      <section className="glass agent-card">
+        <img src={`/perfiles/${(agente?.id || "").charAt(0).toUpperCase() + (agente?.id || "").slice(1)}.jpg`} alt={agente.nombre} style={{ width: 78, height: 78, borderRadius: 10, objectFit: "cover", border: "2px solid #9ad9ff" }} />
+        <div>
+          <p style={{ color: "#9ad9ff", fontSize: ".7rem", letterSpacing: ".18rem" }}>EXPEDIENTE CLASIFICADO</p>
+          <h1 style={{ fontWeight: 900, letterSpacing: ".18rem", fontSize: "1.15rem" }}>{agente.nombre} // {agente.clase || agente.rol || "AGENTE"}</h1>
+          <p style={{ color: "#cde8ff", fontSize: ".82rem" }}>Energía Estelar: {xp}/100</p>
+          <div className="energy"><span style={{ width: `${Math.min(100, xp)}%` }} /></div>
+        </div>
+        <div style={{ textAlign: "right" }}>
+          <p style={{ color: "#9ad9ff", fontSize: ".7rem", letterSpacing: ".18rem" }}>BANCO GLOBAL</p>
+          <p style={{ fontWeight: 900, color: "#ffd166", fontSize: "1.4rem" }}>{coins} 🪙</p>
+          <button className="tab" onClick={() => setShowThanks(true)}>VER VIDEO SARA</button>
+        </div>
+      </section>
+
+      <section className="glass" style={{ padding: 16, marginTop: 14, display: "flex", gap: 12, alignItems: "center" }}>
+        <div style={{ flex: 1 }}>
+          <p style={{ color: "#9ad9ff", fontSize: ".7rem", letterSpacing: ".18rem" }}>AGENTE ACTIVO</p>
+          <h3 style={{ fontWeight: 900, letterSpacing: ".16rem" }}>{playerName || agente?.real || agente?.nombre || "SIN NOMBRE"}</h3>
+        </div>
+        <div style={{ textAlign: "right" }}>
+          <p style={{ color: "#9ad9ff", fontSize: ".7rem", letterSpacing: ".18rem" }}>PUNTUACIÓN GUARDADA</p>
+          <p style={{ fontWeight: 900, color: "#ffd166", fontSize: "1.4rem" }}>{score} ⚡</p>
+        </div>
+      </section>
+
+      <div className="tabs">
+        <button className={`tab ${zona === "laboratorio" ? "active" : ""}`} onClick={() => cambiarZona("laboratorio")}>ZONA 1: LABORATORIO</button>
+        <button className={`tab ${zona === "brecha" ? "active" : ""}`} onClick={() => cambiarZona("brecha")}>ZONA 2: LA BRECHA</button>
+      </div>
+
+      {zona === "laboratorio" && (
+        <section className="zone-grid">
+          <article className="glass zone">
+            <img src="/asignaturas/lengua.jpg" alt="Lengua" className="zone-media" />
+            <h3>MISIÓN LENGUA</h3>
+            <p>Polisemia, signos de interrogación, semántica y juegos arcade lingüísticos.</p>
+            <button className="btn arcade" onClick={() => abrirRuta("/dashboard/archivo/lengua")}>ABRIR LABORATORIO LENGUA</button>
+          </article>
+          <article className="glass zone">
+            <img src="/asignaturas/sociales.jpg" alt="Sociales" className="zone-media" />
+            <h3>MISIÓN SOCIALES</h3>
+            <p>Agua, aire, sectores económicos y comercio con recompensas de Energía Estelar.</p>
+            <button className="btn arcade" onClick={() => abrirRuta("/dashboard/archivo/sociales")}>ABRIR LABORATORIO SOCIALES</button>
+          </article>
+          <article className="glass zone">
+            <img src="/asignaturas/mates.jpg" alt="Matemáticas" className="zone-media" />
+            <h3>MISIÓN MATEMÁTICAS</h3>
+            <p>Cálculo, lógica y resolución de problemas por niveles.</p>
+            <button className="btn arcade" onClick={() => abrirRuta("/dashboard/archivo/matematicas")}>ABRIR LABORATORIO MATEMÁTICAS</button>
+          </article>
+          <article className="glass zone">
+            <img src="/asignaturas/ingles.jpg" alt="Inglés" className="zone-media" />
+            <h3>MISIÓN INGLÉS</h3>
+            <p>Práctica de vocabulario y comunicación con dinámicas de campo.</p>
+            <button className="btn arcade" onClick={() => abrirRuta("/hub/sociales")}>ABRIR MÓDULO INGLÉS</button>
+          </article>
+          <article className="glass zone">
+            <img src="/asignaturas/naturales.jpg" alt="Naturales" className="zone-media" />
+            <h3>MISIÓN NATURALES</h3>
+            <p>Ciencias naturales y análisis del entorno. Módulo en ampliación.</p>
+            <button className="btn arcade" disabled>MÓDULO EN PREPARACIÓN</button>
+          </article>
+        </section>
+      )}
+
+      {zona === "brecha" && (
+        <section className="zone-grid">
+          <article className="glass zone">
+            <img src="/asignaturas/sociales.jpg" alt="Misión Satelital" className="zone-media" />
+            <h3>MISIÓN SATELITAL</h3>
+            <p>Sensores térmicos, temperatura en tiempo real y cálculo de medias por localización.</p>
+            <button className="btn arcade" onClick={() => abrirRuta("/dashboard/misiones/operacion")}>ABRIR MISIÓN SATELITAL</button>
+          </article>
+          <article className={`glass zone ${breachUnlocked ? "" : "locked"}`}>
+            <h3>PORTAL ÉTICA IA</h3>
+            <p>Zona de decisiones críticas sobre IA responsable, privacidad y sesgos algorítmicos.</p>
+            {!breachUnlocked ? (
+              <p className="locked-label">BLOQUEADA // REQUIERE 100 ENERGÍA ESTELAR</p>
+            ) : (
+              <button className="btn arcade" onClick={() => abrirRuta("/clasificado")}>CRUZAR LA BRECHA</button>
+            )}
+          </article>
+        </section>
+      )}
+
+      {showThanks && (
+        <div className="thanks-modal" onClick={() => { audioManager.killSwitch(); setShowThanks(false); }}>
+          <div className="glass thanks-shell" onClick={(e) => e.stopPropagation()}>
+            <video controls playsInline className="w-full rounded-lg border border-[#E71D36]">
+              <source src="/videos/sara.mp4" type="video/mp4" />
+            </video>
+            <p style={{ marginTop: 10, textAlign: "center", color: "#ffd7de", letterSpacing: ".08rem" }}>
+              Gracias, Sara García, por enviarnos este material.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {protocolTriggered && (
+        <div className="protocol">
+          <div className="protocol-box">
+            <h2 style={{ fontWeight: 900, color: "#ff7f8e", letterSpacing: ".18rem" }}>PROTOCOLO DE APERTURA</h2>
+            <p style={{ margin: "12px 0", color: "#ffe2e7", fontSize: ".92rem" }}>
+              Alarma hidráulica activa. Portal de Ética desbloqueado por superar 100 puntos.
+            </p>
+            <button className="btn arcade" onClick={() => { audioManager.killSwitch(); acknowledgeProtocol(); }}>CONTINUAR</button>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
