@@ -132,7 +132,7 @@ class AudioManager {
     this.mediaNodes.forEach((node) => node.disconnect());
     this.mediaNodes.clear();
     if (typeof window !== "undefined") {
-      document.querySelectorAll("video, audio").forEach((media) => {
+      document.querySelectorAll<HTMLMediaElement>("video, audio").forEach((media) => {
         media.pause();
         media.currentTime = 0;
       });

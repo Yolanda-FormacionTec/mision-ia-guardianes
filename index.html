@@ -1,239 +1,1167 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Guardianes IA - Centro de Mando</title>
-    <style>
-        :root {
-            --bg-deep: #011627;
-            --neon-red: #E71D36;
-            --neon-cyan: #2EC4B6;
-            --glass: rgba(1, 22, 39, 0.8);
-        }
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Agencia IA 3000 - Acceso Clasificado</title>
+	<style>
+		@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Special+Elite&display=swap");
 
-        body, html {
-            margin: 0; padding: 0;
-            width: 100%; height: 100%;
-            background: var(--bg-deep);
-            color: white;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            overflow: hidden;
-        }
+		:root {
+			--bg-0: #030304;
+			--bg-1: #0a0a0f;
+			--bg-2: #10131b;
+			--txt: #f4f7ff;
+			--txt-soft: #aeb8ca;
+			--neon-red: #ff2a4f;
+			--neon-red-soft: #ff5f79;
+			--neon-cyan: #46e4ff;
+			--line: rgba(255, 255, 255, 0.12);
+			--glass: rgba(7, 12, 20, 0.66);
+			--warn: #ffd36a;
+			--ok: #5dff9b;
+			--shadow-red: 0 0 8px rgba(255, 42, 79, 0.75), 0 0 24px rgba(255, 42, 79, 0.45);
+			--shadow-cyan: 0 0 8px rgba(70, 228, 255, 0.62), 0 0 20px rgba(70, 228, 255, 0.35);
+			--radius: 16px;
+		}
 
-        /* --- PANTALLAS --- */
-        .screen {
-            position: absolute; width: 100%; height: 100%;
-            display: none; flex-direction: column;
-            justify-content: center; align-items: center;
-        }
-        .active { display: flex; }
+		* {
+			box-sizing: border-box;
+			margin: 0;
+			padding: 0;
+		}
 
-        /* --- INTRO --- */
-        #video-bg {
-            position: fixed; right: 0; bottom: 0;
-            min-width: 100%; min-height: 100%;
-            object-fit: cover; z-index: -1;
-        }
+		img {
+			max-width: 100%;
+		}
 
-        .btn-start {
-            padding: 20px 50px;
-            font-size: 24px;
-            background: black;
-            color: var(--neon-red);
-            border: 2px solid var(--neon-red);
-            cursor: pointer;
-            box-shadow: 0 0 15px var(--neon-red);
-            text-transform: uppercase;
-            letter-spacing: 5px;
-            transition: 0.3s;
-        }
+		html,
+		body {
+			width: 100%;
+			min-height: 100%;
+			background: radial-gradient(circle at 10% -20%, #1c0f16 0%, transparent 42%),
+									radial-gradient(circle at 100% 0%, #06131f 0%, transparent 36%),
+									linear-gradient(160deg, var(--bg-0), var(--bg-1) 44%, var(--bg-2));
+			color: var(--txt);
+			font-family: "Special Elite", "Book Antiqua", serif;
+			overflow-x: hidden;
+		}
 
-        .btn-start:hover {
-            background: var(--neon-red);
-            color: white;
-        }
+		body::before {
+			content: "";
+			position: fixed;
+			inset: 0;
+			pointer-events: none;
+			opacity: 0.2;
+			background-image: repeating-radial-gradient(circle at 0 0, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.04) 1px, transparent 2px, transparent 4px);
+			mix-blend-mode: soft-light;
+			z-index: 1;
+		}
 
-        /* --- SELECCIÓN DE AGENTES --- */
-        .grid-perfiles {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 20px;
-            padding: 20px;
-        }
+		body::after {
+			content: "";
+			position: fixed;
+			inset: 0;
+			pointer-events: none;
+			z-index: 1;
+			opacity: 0.24;
+			background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0.38) 1px, transparent 1px, transparent 3px);
+		}
 
-        .card-agente {
-            background: var(--glass);
-            border: 1px solid var(--neon-cyan);
-            padding: 15px;
-            text-align: center;
-            border-radius: 10px;
-            transition: 0.3s;
-            cursor: pointer;
-        }
+		.screen {
+			position: relative;
+			z-index: 2;
+			width: 100%;
+			min-height: 100vh;
+			display: none;
+			align-items: center;
+			justify-content: center;
+			padding: 24px;
+			animation: breathingIn 420ms ease;
+		}
 
-        .card-agente:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 0 20px var(--neon-cyan);
-        }
+		.hidden {
+			display: none !important;
+		}
 
-        .card-agente img {
-            width: 150px; height: 150px;
-            border-radius: 5px;
-            object-fit: cover;
-        }
+		.active {
+			display: flex !important;
+		}
 
-        /* --- DASHBOARD MISIONES --- */
-        .grid-misiones {
-            display: flex;
-            gap: 15px;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
+		.fade-out {
+			animation: fadeOut 520ms ease forwards;
+		}
 
-        .mission-card {
-            width: 200px;
-            background: rgba(0,0,0,0.5);
-            border: 1px solid white;
-            text-align: center;
-            padding: 10px;
-            border-radius: 5px;
-        }
+		@keyframes fadeOut {
+			to {
+				opacity: 0;
+				transform: scale(0.98);
+				filter: blur(4px);
+			}
+		}
 
-        .mission-card img { width: 100%; border-radius: 5px; }
+		@keyframes breathingIn {
+			from {
+				opacity: 0;
+				transform: translateY(8px);
+			}
+			to {
+				opacity: 1;
+				transform: translateY(0);
+			}
+		}
 
-        .hud {
-            position: absolute; top: 20px; right: 20px;
-            background: var(--neon-red);
-            padding: 10px 20px;
-            font-weight: bold;
-            border-radius: 5px;
-        }
-    </style>
+		@keyframes redFlicker {
+			0%, 100% { opacity: 1; }
+			8% { opacity: 0.9; }
+			10% { opacity: 1; }
+			12% { opacity: 0.82; }
+			15% { opacity: 1; }
+			56% { opacity: 0.94; }
+			58% { opacity: 1; }
+		}
+
+		.intro-wrap {
+			max-width: 1100px;
+			width: min(100%, 1100px);
+			text-align: center;
+			display: grid;
+			gap: 30px;
+			justify-items: center;
+		}
+
+		.intro-label {
+			font-size: clamp(0.9rem, 1.4vw, 1.15rem);
+			letter-spacing: 0.26em;
+			text-transform: uppercase;
+			font-weight: 800;
+			color: var(--neon-red-soft);
+			text-shadow: var(--shadow-red);
+			font-family: "Cinzel", serif;
+			animation: redFlicker 3.6s steps(1, end) infinite;
+		}
+
+		.intro-copy {
+			color: var(--neon-red);
+			text-shadow: var(--shadow-red);
+			letter-spacing: 0.06em;
+			font-size: clamp(1.4rem, 2.6vw, 2.6rem);
+			line-height: 1.24;
+			font-weight: 800;
+			max-width: 980px;
+			text-transform: uppercase;
+			font-family: "Cinzel", serif;
+			animation: redFlicker 4.2s steps(1, end) infinite;
+		}
+
+		.btn-enter,
+		.btn-primary,
+		.btn-secondary {
+			border: 1px solid transparent;
+			border-radius: 999px;
+			font-weight: 700;
+			letter-spacing: 0.08em;
+			text-transform: uppercase;
+			cursor: pointer;
+			transition: transform 180ms ease, box-shadow 220ms ease, border-color 220ms ease, background-color 220ms ease;
+			padding: 14px 28px;
+			font-size: 0.95rem;
+		}
+
+		.btn-enter {
+			background: linear-gradient(135deg, rgba(255, 42, 79, 0.16), rgba(255, 42, 79, 0.35));
+			color: #fff;
+			border-color: rgba(255, 42, 79, 0.75);
+			box-shadow: var(--shadow-red);
+			font-family: "Cinzel", serif;
+		}
+
+		.btn-enter:hover {
+			transform: translateY(-2px) scale(1.02);
+			box-shadow: 0 0 12px rgba(255, 42, 79, 0.88), 0 0 30px rgba(255, 42, 79, 0.56);
+		}
+
+		.video-stage {
+			padding: 0;
+			background: #000;
+		}
+
+		.video-stage video {
+			width: 100%;
+			height: 100vh;
+			object-fit: cover;
+			background: #000;
+		}
+
+		.panel {
+			width: min(920px, 100%);
+			background: linear-gradient(160deg, rgba(15, 8, 14, 0.82), rgba(7, 12, 20, 0.72));
+			border: 1px solid var(--line);
+			border-radius: var(--radius);
+			backdrop-filter: blur(14px);
+			box-shadow: 0 22px 44px rgba(0, 0, 0, 0.5);
+			padding: clamp(18px, 3vw, 30px);
+			overflow: hidden;
+			position: relative;
+		}
+
+		.panel::before {
+			content: "";
+			position: absolute;
+			inset: 0;
+			pointer-events: none;
+			background: radial-gradient(circle at 20% 8%, rgba(255, 42, 79, 0.12), transparent 44%);
+		}
+
+		.panel-title {
+			font-size: clamp(1.2rem, 2.2vw, 2rem);
+			margin-bottom: 8px;
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
+			color: #ffe8ec;
+			text-shadow: 0 0 12px rgba(255, 42, 79, 0.35);
+			font-family: "Cinzel", serif;
+		}
+
+		.panel-sub {
+			color: var(--txt-soft);
+			margin-bottom: 22px;
+			letter-spacing: 0.04em;
+		}
+
+		.auth-grid {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 12px;
+		}
+
+		.mode-switch {
+			display: flex;
+			gap: 10px;
+			margin-bottom: 14px;
+			flex-wrap: wrap;
+		}
+
+		.mode-btn {
+			border: 1px solid rgba(255, 255, 255, 0.2);
+			background: rgba(255, 255, 255, 0.04);
+			color: #e8eef9;
+			border-radius: 999px;
+			padding: 9px 14px;
+			text-transform: uppercase;
+			letter-spacing: 0.08em;
+			font-weight: 700;
+			cursor: pointer;
+		}
+
+		.mode-btn.active {
+			border-color: rgba(255, 42, 79, 0.85);
+			box-shadow: var(--shadow-red);
+			background: linear-gradient(135deg, rgba(255, 42, 79, 0.15), rgba(255, 42, 79, 0.3));
+			color: #fff;
+		}
+
+		.auth-grid label {
+			font-size: 0.84rem;
+			color: var(--txt-soft);
+			margin-bottom: 8px;
+			display: block;
+			letter-spacing: 0.05em;
+			text-transform: uppercase;
+		}
+
+		.auth-grid input {
+			width: 100%;
+			border-radius: 10px;
+			border: 1px solid rgba(255, 255, 255, 0.15);
+			background: rgba(5, 8, 16, 0.85);
+			color: var(--txt);
+			padding: 12px 14px;
+			outline: none;
+			transition: border-color 160ms ease, box-shadow 160ms ease;
+		}
+
+		.auth-grid select {
+			width: 100%;
+			border-radius: 10px;
+			border: 1px solid rgba(255, 255, 255, 0.15);
+			background: rgba(5, 8, 16, 0.9);
+			color: var(--txt);
+			padding: 12px 14px;
+			outline: none;
+		}
+
+		.auth-grid input:focus {
+			border-color: rgba(70, 228, 255, 0.9);
+			box-shadow: var(--shadow-cyan);
+		}
+
+		.auth-grid select:focus {
+			border-color: rgba(255, 42, 79, 0.9);
+			box-shadow: var(--shadow-red);
+		}
+
+		.auth-actions {
+			margin-top: 16px;
+			display: flex;
+			gap: 10px;
+			align-items: center;
+			flex-wrap: wrap;
+		}
+
+		.btn-primary {
+			background: linear-gradient(130deg, rgba(70, 228, 255, 0.15), rgba(70, 228, 255, 0.34));
+			color: #fff;
+			border-color: rgba(70, 228, 255, 0.8);
+			box-shadow: var(--shadow-cyan);
+		}
+
+		.btn-secondary {
+			background: rgba(255, 255, 255, 0.04);
+			color: var(--txt-soft);
+			border-color: rgba(255, 255, 255, 0.2);
+		}
+
+		.auth-msg {
+			font-size: 0.92rem;
+			min-height: 1.35rem;
+			margin-top: 12px;
+			color: var(--warn);
+		}
+
+		.auth-msg.success {
+			color: var(--ok);
+		}
+
+		.agent-preview {
+			margin-top: 14px;
+			display: grid;
+			grid-template-columns: 88px 1fr;
+			gap: 12px;
+			align-items: center;
+			padding: 10px;
+			border-radius: 12px;
+			border: 1px solid rgba(255, 255, 255, 0.2);
+			background: rgba(255, 255, 255, 0.03);
+			box-shadow: inset 0 0 18px rgba(255, 42, 79, 0.09);
+		}
+
+		.agent-preview img {
+			width: 88px;
+			height: 88px;
+			border-radius: 10px;
+			object-fit: cover;
+			object-position: center;
+			border: 1px solid rgba(255, 255, 255, 0.25);
+			background: #0b0b0d;
+		}
+
+		.profile-name {
+			font-family: "Cinzel", serif;
+			font-size: 1.05rem;
+			letter-spacing: 0.08em;
+			text-transform: uppercase;
+			font-weight: 700;
+		}
+
+		.profile-class {
+			color: #d3ddef;
+			font-size: 0.84rem;
+			letter-spacing: 0.03em;
+		}
+
+		.dashboard-screen {
+			align-items: flex-start;
+			padding-top: 22px;
+			padding-bottom: 28px;
+			overflow-y: auto;
+		}
+
+		.dashboard-wrap {
+			width: min(1200px, 100%);
+			display: grid;
+			grid-template-columns: 1fr 310px;
+			gap: 16px;
+		}
+
+		.hud {
+			border: 1px solid var(--line);
+			border-radius: 16px;
+			background: linear-gradient(165deg, rgba(20, 8, 14, 0.8), rgba(9, 14, 24, 0.82));
+			padding: 14px;
+			margin-bottom: 14px;
+			display: grid;
+			grid-template-columns: auto 1fr auto;
+			gap: 14px;
+			align-items: center;
+		}
+
+		.hud-avatar {
+			width: 72px;
+			height: 72px;
+			border-radius: 12px;
+			overflow: hidden;
+			border: 1px solid rgba(255, 255, 255, 0.22);
+			background: #111;
+		}
+
+		.hud-avatar img {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+			display: block;
+		}
+
+		.hud-name {
+			font-size: clamp(1rem, 1.8vw, 1.36rem);
+			font-weight: 800;
+			letter-spacing: 0.05em;
+			text-transform: uppercase;
+			font-family: "Cinzel", serif;
+			color: #ffe2e9;
+		}
+
+		.hud-sub {
+			color: var(--txt-soft);
+			font-size: 0.9rem;
+		}
+
+		.hud-stats {
+			text-align: right;
+			display: grid;
+			gap: 6px;
+			min-width: 170px;
+		}
+
+		.stat-pill {
+			border: 1px solid rgba(255, 255, 255, 0.15);
+			border-radius: 999px;
+			padding: 6px 10px;
+			font-size: 0.84rem;
+			background: rgba(255, 255, 255, 0.03);
+			font-family: "Cinzel", serif;
+		}
+
+		.missions-grid {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 14px;
+		}
+
+		.mission-card {
+			border-radius: 14px;
+			overflow: hidden;
+			border: 1px solid rgba(255, 255, 255, 0.13);
+			background: rgba(9, 12, 20, 0.85);
+			display: grid;
+			grid-template-rows: 160px auto;
+			min-height: 305px;
+		}
+
+		.mission-card.hero {
+			border-color: rgba(70, 228, 255, 0.75);
+			box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 18px rgba(70, 228, 255, 0.28);
+			position: relative;
+			background: linear-gradient(160deg, rgba(7, 18, 30, 0.94), rgba(14, 8, 17, 0.92));
+		}
+
+		.mission-card.hero::after {
+			content: "PRIORIDAD ALTA";
+			position: absolute;
+			top: 10px;
+			right: 10px;
+			background: rgba(70, 228, 255, 0.2);
+			border: 1px solid rgba(70, 228, 255, 0.6);
+			padding: 4px 8px;
+			border-radius: 999px;
+			font-size: 0.7rem;
+			letter-spacing: 0.07em;
+		}
+
+		.mission-media {
+			width: 100%;
+			height: 100%;
+			display: block;
+			object-fit: cover;
+			object-position: center;
+		}
+
+		.mission-body {
+			padding: 12px;
+			display: grid;
+			gap: 10px;
+			align-content: start;
+		}
+
+		.mission-title {
+			font-size: 1rem;
+			font-weight: 800;
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
+			font-family: "Cinzel", serif;
+		}
+
+		.mission-copy {
+			color: var(--txt-soft);
+			font-size: 0.88rem;
+			line-height: 1.42;
+		}
+
+		.aside {
+			border: 1px solid var(--line);
+			border-radius: 16px;
+			background: linear-gradient(160deg, rgba(13, 8, 16, 0.84), rgba(8, 12, 24, 0.82));
+			padding: 14px;
+			height: fit-content;
+			display: grid;
+			gap: 14px;
+			position: sticky;
+			top: 14px;
+		}
+
+		.aside h3 {
+			font-size: 1rem;
+			letter-spacing: 0.05em;
+			text-transform: uppercase;
+			font-family: "Cinzel", serif;
+			color: #ffe7eb;
+		}
+
+		.rank-block {
+			border: 1px solid rgba(255, 255, 255, 0.14);
+			border-radius: 12px;
+			padding: 10px;
+			display: grid;
+			gap: 10px;
+		}
+
+		.bar-wrap {
+			height: 10px;
+			border-radius: 999px;
+			overflow: hidden;
+			background: rgba(255, 255, 255, 0.08);
+		}
+
+		.bar {
+			height: 100%;
+			width: 0;
+			background: linear-gradient(90deg, #46e4ff, #9bf8ff);
+			transition: width 250ms ease;
+		}
+
+		.medals {
+			list-style: none;
+			display: grid;
+			gap: 8px;
+		}
+
+		.medals li {
+			border: 1px solid rgba(255, 255, 255, 0.12);
+			border-radius: 10px;
+			padding: 8px;
+			font-size: 0.84rem;
+			color: var(--txt-soft);
+			background: rgba(255, 255, 255, 0.03);
+		}
+
+		.medals li.unlocked {
+			color: #eaffff;
+			border-color: rgba(93, 255, 155, 0.6);
+			background: rgba(93, 255, 155, 0.12);
+		}
+
+		.small-print {
+			color: #7d8798;
+			font-size: 0.75rem;
+			line-height: 1.4;
+		}
+
+		@media (max-width: 980px) {
+			.dashboard-wrap {
+				grid-template-columns: 1fr;
+			}
+
+			.aside {
+				position: static;
+			}
+
+			.missions-grid {
+				grid-template-columns: 1fr;
+			}
+
+		}
+
+		@media (max-width: 700px) {
+			.auth-grid {
+				grid-template-columns: 1fr;
+			}
+
+			.hud {
+				grid-template-columns: auto 1fr;
+			}
+
+			.hud-stats {
+				grid-column: 1 / -1;
+				text-align: left;
+				min-width: 0;
+			}
+
+			.agent-preview {
+				grid-template-columns: 1fr;
+				justify-items: start;
+			}
+		}
+	</style>
 </head>
 <body>
+	<section id="introScreen" class="screen active">
+		<div class="intro-wrap">
+			<p class="intro-label">Centro de Mando</p>
+			<h1 class="intro-copy">ATENCI&Oacute;N, HAS SIDO SELECCIONADO PARA SER UN AGENTE SECRETO DE IA 3000. PULSA ENTRAR PARA ACCEDER A LA AGENCIA Y SELECCIONAR TU PERFIL</h1>
+			<button id="enterBtn" class="btn-enter" type="button">ENTRAR</button>
+		</div>
+	</section>
 
-    <section id="screen-entry" class="screen active">
-        <video id="video-intro" autoplay muted playsinline>
-            <source src="public/videos/entrada.mp4" type="video/mp4">
-        </video>
-        <button class="btn-start" onclick="iniciarMision()">ENTRAR</button>
-    </section>
+	<section id="transitionScreen" class="screen video-stage hidden">
+		<video id="introVideo" playsinline preload="auto">
+			<source src="/videos/akadarce.mp4" type="video/mp4" />
+		</video>
+	</section>
 
-    <section id="screen-sintonia" class="screen">
-        <video id="video-sintonia" autoplay playsinline>
-            <source src="public/videos/akadarce.mp4" type="video/mp4">
-        </video>
-        <audio id="radio" src="public/audio/radio.mp3" loop></audio>
-        <div class="hud">SINTONIZANDO SEÑAL // RADIO ACTIVA</div>
-    </section>
+	<section id="authScreen" class="screen hidden">
+		<div class="panel">
+			<h2 class="panel-title">Terminal de Identificaci&oacute;n</h2>
+			<p class="panel-sub">Acceso al centro de mando. Inicia sesi&oacute;n con tu agente o crea uno nuevo para conservar premios.</p>
+			<form id="authForm" autocomplete="off">
+				<div class="mode-switch" role="tablist" aria-label="Modo de acceso">
+					<button id="modeExistingBtn" class="mode-btn active" type="button">Entrar con tu agente</button>
+					<button id="modeNewBtn" class="mode-btn" type="button">Crear agente nuevo</button>
+				</div>
+				<div class="auth-grid">
+					<div>
+						<label id="usernameLabel" for="username">Usuario</label>
+						<input id="username" name="username" type="text" maxlength="24" required />
+					</div>
+					<div>
+						<label id="passwordLabel" for="password">Contrase&ntilde;a</label>
+						<input id="password" name="password" type="password" maxlength="64" required />
+					</div>
+					<div id="profileSelectWrap" class="hidden">
+						<label for="profileSelect">Expediente inicial</label>
+						<select id="profileSelect" name="profileSelect">
+							<option value="Axel">Axel</option>
+							<option value="Cesar">C&eacute;sar</option>
+							<option value="Iris">Iris</option>
+							<option value="Kai">Kai</option>
+							<option value="Shara">Shara</option>
+							<option value="Zoe">Zoe</option>
+						</select>
+					</div>
+				</div>
+				<div id="agentPreview" class="agent-preview hidden">
+					<img id="previewAvatar" src="/perfiles/Axel.jpg" alt="Vista previa agente" />
+					<div>
+						<p id="previewName" class="profile-name">Axel</p>
+						<p id="previewRole" class="profile-class">Estratega de Campo</p>
+					</div>
+				</div>
+				<div class="auth-actions">
+					<button id="authSubmitBtn" class="btn-primary" type="submit">Entrar</button>
+					<button id="authClearBtn" class="btn-secondary" type="button">Borrar sesi&oacute;n local</button>
+				</div>
+				<p id="authMsg" class="auth-msg" aria-live="polite"></p>
+			</form>
+		</div>
+	</section>
 
-    <section id="screen-selection" class="screen">
-        <h1 style="color: var(--neon-cyan); text-shadow: 0 0 10px var(--neon-cyan);">SELECCIONA TU AGENTE</h1>
-        <div style="margin-bottom:20px; display:flex; gap:10px; align-items:center;">
-            <input id="input-nombre" placeholder="Tu nombre" style="padding:10px; background:black; border:1px solid var(--neon-cyan); color:white;">
-            <button class="btn-start" style="padding:10px 20px; font-size:16px;" onclick="guardarNombre()">GUARDAR</button>
-        </div>
-        <div class="grid-perfiles" id="container-perfiles"></div>
-    </section>
+	<section id="dashboardScreen" class="screen dashboard-screen hidden">
+		<div class="dashboard-wrap">
+			<main>
+				<header class="hud">
+					<div class="hud-avatar">
+						<img id="hudAvatar" src="/perfiles/Axel.jpg" alt="Avatar del agente" />
+					</div>
+					<div>
+						<p id="hudName" class="hud-name">Agente</p>
+						<p id="hudSub" class="hud-sub">Nivel 1 | Puntuaci&oacute;n 0</p>
+					</div>
+					<div class="hud-stats">
+						<div id="hudRank" class="stat-pill">Rango: Recluta</div>
+						<div id="hudPosition" class="stat-pill">Posici&oacute;n global: #1</div>
+					</div>
+				</header>
 
-    <section id="screen-dashboard" class="screen">
-        <div class="hud">CRÉDITOS: <span id="score">0</span></div>
-        <div id="agente-header"></div>
-        <h2 style="margin-top: 40px;">MISIONES DISPONIBLES</h2>
-        <div class="grid-misiones" id="container-misiones"></div>
-    </section>
+				<section class="missions-grid" id="missionsGrid"></section>
+			</main>
 
-    <script>
-        const config = {
-            agentes: ['Axel', 'Cesar', 'Iris', 'Kai', 'Shara', 'Zoe'],
-            materias: ['ingles', 'lengua', 'mates', 'naturales', 'sociales']
-        };
+			<aside class="aside">
+				<div>
+					<h3>Rango de Agente</h3>
+					<div class="rank-block">
+						<p id="rankText">Recluta - 0 pts</p>
+						<div class="bar-wrap"><div id="rankBar" class="bar"></div></div>
+						<p id="rankHint" class="small-print">Siguiente rango: Operador.</p>
+					</div>
+				</div>
 
-        let score = parseInt(localStorage.getItem('guardianes_score') || '0');
-        let agenteActivo = localStorage.getItem('guardianes_agente') || null;
-        let nombreGuard = localStorage.getItem('guardianes_nombre') || '';
+				<div>
+					<h3>Medallas</h3>
+					<ul id="medalList" class="medals"></ul>
+				</div>
 
-        const audioRadio = document.getElementById('radio');
-        const videoSintonia = document.getElementById('video-sintonia');
+				<button id="logoutBtn" class="btn-secondary" type="button">Cerrar sesi&oacute;n</button>
+			</aside>
+		</div>
+	</section>
 
-        function iniciarMision() {
-            if(audioRadio) audioRadio.play();
-            cambiarPantalla('screen-sintonia');
-            if(videoSintonia) {
-                videoSintonia.onended = () => {
-                    cambiarPantalla('screen-selection');
-                    renderPerfiles();
-                    pintarLogin();
-                };
-            } else {
-                setTimeout(() => {
-                    cambiarPantalla('screen-selection');
-                    renderPerfiles();
-                    pintarLogin();
-                }, 1200);
-            }
-        }
+	<script>
+		(function () {
+			const STORAGE_KEY = "ia3000_agents_db_v1";
+			const ACTIVE_KEY = "ia3000_active_agent_v1";
+			const GLOBAL_SCORE_KEY = "guardianes_score";
+			const GLOBAL_XP_KEY = "guardianes_xp";
+			const GLOBAL_COINS_KEY = "guardianes_coins";
+			const SATELLITE_MISSION_URL = localStorage.getItem("ia3000_satelital_url") || "/clasificado";
 
-        function guardarNombre() {
-            const input = document.getElementById('input-nombre');
-            if(input && input.value.trim()) {
-                nombreGuard = input.value.trim();
-                localStorage.setItem('guardianes_nombre', nombreGuard);
-                alert('Nombre guardado en localStorage');
-            }
-        }
+			const RANKS = [
+				{ name: "Recluta", min: 0 },
+				{ name: "Operador", min: 120 },
+				{ name: "Analista", min: 280 },
+				{ name: "Comandante", min: 520 },
+				{ name: "Director", min: 860 }
+			];
 
-        function cambiarPantalla(id) {
-            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-            document.getElementById(id).classList.add('active');
-        }
+			const MEDALS = [
+				{ id: "first_login", label: "Acceso Inicial", test: (agent) => !!agent },
+				{ id: "starter_profile", label: "Identidad Clasificada", test: (agent) => !!agent.profile },
+				{ id: "operator", label: "Ascenso Operador", test: (agent) => agent.points >= 120 },
+				{ id: "analyst", label: "Ascenso Analista", test: (agent) => agent.points >= 280 },
+				{ id: "commander", label: "Ascenso Comandante", test: (agent) => agent.points >= 520 }
+			];
 
-        function pintarLogin() {
-            const input = document.getElementById('input-nombre');
-            if(input) input.value = nombreGuard;
-        }
+			const AGENT_PROFILES = [
+				{ id: "Axel", display: "Axel", role: "Estratega de Campo", avatar: "/perfiles/Axel.jpg" },
+				{ id: "Cesar", display: "C&eacute;sar", role: "Analista de Se&ntilde;ales", avatar: "/perfiles/Cesar.jpg" },
+				{ id: "Iris", display: "Iris", role: "Cripto-Inteligencia", avatar: "/perfiles/Iris.jpg" },
+				{ id: "Kai", display: "Kai", role: "Operaciones T&aacute;cticas", avatar: "/perfiles/Kai.jpg" },
+				{ id: "Shara", display: "Shara", role: "Nexo de Sistemas", avatar: "/perfiles/Shara.jpg" },
+				{ id: "Zoe", display: "Zoe", role: "Navegaci&oacute;n Estrat&eacute;gica", avatar: "/perfiles/Zoe.jpg" }
+			];
 
-        function renderPerfiles() {
-            const container = document.getElementById('container-perfiles');
-            container.innerHTML = config.agentes.map(nombre => `
-                <div class="card-agente" onclick="seleccionarAgente('${nombre}')">
-                    <img src="public/perfiles/${nombre}.jpg" alt="${nombre}">
-                    <h3>${nombre}</h3>
-                </div>
-            `).join('');
-        }
+			const MISSIONS = [
+				{
+					id: "satelital",
+					title: "Misi&oacute;n Satelital",
+					image: "/asignaturas/sociales.jpg",
+					copy: "Conexi&oacute;n externa en tiempo real con meteorolog&iacute;a, medias y Street View.",
+					actionLabel: "Entrar al m&oacute;dulo"
+				},
+				{
+					id: "lengua",
+					title: "Archivo Lengua",
+					image: "/asignaturas/lengua.jpg",
+					copy: "Misi&oacute;n ling&uuml;&iacute;stica: ortograf&iacute;a, acentuaci&oacute;n y gram&aacute;tica aplicada.",
+					actionLabel: "Abrir misi&oacute;n"
+				},
+				{
+					id: "matematicas",
+					title: "Archivo Matem&aacute;ticas",
+					image: "/asignaturas/mates.jpg",
+					copy: "Entrenamiento de c&aacute;lculo y l&oacute;gica operativa con progresi&oacute;n por nivel.",
+					actionLabel: "Abrir misi&oacute;n"
+				},
+				{
+					id: "sociales",
+					title: "Archivo Sociales",
+					image: "/asignaturas/sociales.jpg",
+					copy: "Inteligencia territorial, contexto hist&oacute;rico y reconocimiento de entorno.",
+					actionLabel: "Abrir misi&oacute;n"
+				},
+				{
+					id: "ingles",
+					title: "Archivo Ingl&eacute;s",
+					image: "/asignaturas/ingles.jpg",
+					copy: "Comunicaci&oacute;n internacional en escenarios de operaci&oacute;n global.",
+					actionLabel: "Abrir misi&oacute;n"
+				},
+				{
+					id: "naturales",
+					title: "Archivo Naturales",
+					image: "/asignaturas/naturales.jpg",
+					copy: "Ciencia aplicada para evaluaci&oacute;n ambiental y toma de decisiones.",
+					actionLabel: "Abrir misi&oacute;n"
+				}
+			];
 
-        function seleccionarAgente(nombre) {
-            agenteActivo = nombre;
-            localStorage.setItem('guardianes_agente', nombre);
-            localStorage.setItem('guardianes_score', score.toString());
-            cambiarPantalla('screen-dashboard');
-            renderDashboard();
-        }
+			const screenIds = ["introScreen", "transitionScreen", "authScreen", "dashboardScreen"];
+			const screens = Object.fromEntries(screenIds.map((id) => [id, document.getElementById(id)]));
 
-        function renderDashboard() {
-            document.getElementById('score').innerText = score;
-            document.getElementById('agente-header').innerHTML = `
-                <img src="public/perfiles/${agenteActivo}.jpg" style="width: 80px; border-radius: 50%; border: 2px solid white;">
-                <h3>Agente: ${agenteActivo} ${nombreGuard ? '//' + nombreGuard : ''}</h3>
-            `;
+			const enterBtn = document.getElementById("enterBtn");
+			const introVideo = document.getElementById("introVideo");
+			const authForm = document.getElementById("authForm");
+			const authMsg = document.getElementById("authMsg");
+			const authClearBtn = document.getElementById("authClearBtn");
+			const modeExistingBtn = document.getElementById("modeExistingBtn");
+			const modeNewBtn = document.getElementById("modeNewBtn");
+			const profileSelectWrap = document.getElementById("profileSelectWrap");
+			const profileSelect = document.getElementById("profileSelect");
+			const agentPreview = document.getElementById("agentPreview");
+			const previewAvatar = document.getElementById("previewAvatar");
+			const previewName = document.getElementById("previewName");
+			const previewRole = document.getElementById("previewRole");
+			const authSubmitBtn = document.getElementById("authSubmitBtn");
+			const missionsGrid = document.getElementById("missionsGrid");
+			const logoutBtn = document.getElementById("logoutBtn");
 
-            const container = document.getElementById('container-misiones');
-            container.innerHTML = config.materias.map(materia => `
-                <div class="mission-card" onclick="alert('Iniciando misión de ${materia}')">
-                    <img src="public/asignaturas/${materia}.jpg">
-                    <p>${materia.toUpperCase()}</p>
-                </div>
-            `).join('');
-        }
+			const hudAvatar = document.getElementById("hudAvatar");
+			const hudName = document.getElementById("hudName");
+			const hudSub = document.getElementById("hudSub");
+			const hudRank = document.getElementById("hudRank");
+			const hudPosition = document.getElementById("hudPosition");
+			const rankText = document.getElementById("rankText");
+			const rankBar = document.getElementById("rankBar");
+			const rankHint = document.getElementById("rankHint");
+			const medalList = document.getElementById("medalList");
 
-        // AUTO ARRANQUE SI YA HAY AGENTE
-        if(agenteActivo){
-            cambiarPantalla('screen-dashboard');
-            renderPerfiles();
-            renderDashboard();
-        }
-    </script>
+			let agents = loadAgents();
+			let activeAgent = getActiveAgent();
+			let radioAudio = null;
+			let authMode = "existing";
+
+			function showScreen(targetId) {
+				for (const id of screenIds) {
+					const el = screens[id];
+					if (!el) continue;
+					if (id === targetId) {
+						el.classList.add("active");
+						el.classList.remove("hidden");
+					} else {
+						el.classList.remove("active");
+						el.classList.add("hidden");
+						el.classList.remove("fade-out");
+					}
+				}
+			}
+
+			function loadAgents() {
+				try {
+					const raw = localStorage.getItem(STORAGE_KEY);
+					const parsed = raw ? JSON.parse(raw) : [];
+					return Array.isArray(parsed) ? parsed : [];
+				} catch {
+					return [];
+				}
+			}
+
+			function saveAgents() {
+				localStorage.setItem(STORAGE_KEY, JSON.stringify(agents));
+			}
+
+			function setActiveAgent(agent) {
+				activeAgent = agent;
+				localStorage.setItem(ACTIVE_KEY, agent.usernameLower);
+			}
+
+			function getActiveAgent() {
+				const key = localStorage.getItem(ACTIVE_KEY);
+				if (!key) return null;
+				return agents.find((a) => a.usernameLower === key) || null;
+			}
+
+			function syncAgentWithGlobalProgress(agent) {
+				const globalScore = parseInt(localStorage.getItem(GLOBAL_SCORE_KEY) || "0", 10);
+				const globalXp = parseInt(localStorage.getItem(GLOBAL_XP_KEY) || "0", 10);
+				const globalCoins = parseInt(localStorage.getItem(GLOBAL_COINS_KEY) || "0", 10);
+				const mergedPoints = Math.max(
+					Number.isFinite(globalScore) ? globalScore : 0,
+					Number.isFinite(globalXp) ? globalXp : 0,
+					Number.isFinite(agent.points) ? agent.points : 0
+				);
+
+				agent.points = mergedPoints;
+				agent.coins = Number.isFinite(globalCoins) ? globalCoins : (agent.coins || 0);
+				agent.level = Math.max(1, Math.floor(mergedPoints / 100) + 1);
+				const ranked = rankForPoints(mergedPoints);
+				agent.rank = ranked.current.name;
+			}
+
+			async function hashPassword(password) {
+				const bytes = new TextEncoder().encode(password);
+				const digest = await crypto.subtle.digest("SHA-256", bytes);
+				const arr = Array.from(new Uint8Array(digest));
+				return arr.map((b) => b.toString(16).padStart(2, "0")).join("");
+			}
+
+			function rankForPoints(points) {
+				let current = RANKS[0];
+				let next = null;
+				for (let i = 0; i < RANKS.length; i += 1) {
+					if (points >= RANKS[i].min) {
+						current = RANKS[i];
+						next = RANKS[i + 1] || null;
+					}
+				}
+				return { current, next };
+			}
+
+			function ensureBadges(agent) {
+				if (!Array.isArray(agent.badges)) agent.badges = [];
+				for (const medal of MEDALS) {
+					if (medal.test(agent) && !agent.badges.includes(medal.id)) {
+						agent.badges.push(medal.id);
+					}
+				}
+			}
+
+			function findProfile(profileId) {
+				return AGENT_PROFILES.find((p) => p.id === profileId) || AGENT_PROFILES[0];
+			}
+
+			function getLeaderboard(agent) {
+				const sorted = [...agents].sort((a, b) => b.points - a.points);
+				const index = sorted.findIndex((a) => a.usernameLower === agent.usernameLower);
+				return { position: index >= 0 ? index + 1 : 1, total: Math.max(sorted.length, 1) };
+			}
+
+			function updateAgentPreview(profileId) {
+				const profile = findProfile(profileId);
+				previewAvatar.src = profile.avatar;
+				previewName.textContent = profile.display;
+				previewRole.textContent = profile.role;
+			}
+
+			function setAuthMode(mode) {
+				authMode = mode;
+				const isNew = mode === "new";
+				modeExistingBtn.classList.toggle("active", !isNew);
+				modeNewBtn.classList.toggle("active", isNew);
+				profileSelectWrap.classList.toggle("hidden", !isNew);
+				agentPreview.classList.toggle("hidden", !isNew);
+				authSubmitBtn.textContent = isNew ? "Crear Agente" : "Entrar";
+				if (isNew) {
+					updateAgentPreview(profileSelect.value || "Axel");
+				}
+			}
+
+			function goToMission(missionId) {
+				if (missionId === "satelital") {
+					// Modulo externo intocable: solo puente de acceso.
+					if (typeof window.launchSatelitalMission === "function") {
+						window.launchSatelitalMission();
+						return;
+					}
+					if (typeof window.openSatelitalMission === "function") {
+						window.openSatelitalMission();
+						return;
+					}
+					window.dispatchEvent(new CustomEvent("ia3000:open-satelital-mission"));
+					window.location.href = SATELLITE_MISSION_URL;
+					return;
+				}
+
+				const routes = {
+					lengua: "/dashboard/archivo/lengua",
+					matematicas: "/dashboard/archivo/matematicas",
+					sociales: "/dashboard/archivo/sociales",
+					ingles: "/dashboard/archivo/ingles",
+					naturales: "/hub/sociales"
+				};
+				window.location.href = routes[missionId] || "/dashboard";
+			}
+
+			function renderMissions() {
+				missionsGrid.innerHTML = "";
+				MISSIONS.forEach((mission, index) => {
+					const card = document.createElement("article");
+					card.className = "mission-card" + (index === 0 ? " hero" : "");
+					card.innerHTML =
+						'<img class="mission-media" src="' + mission.image + '" alt="Mision ' + mission.title + '">' +
+						'<div class="mission-body">' +
+						'<h4 class="mission-title">' + mission.title + '</h4>' +
+						'<p class="mission-copy">' + mission.copy + '</p>' +
+						'<button class="btn-primary" type="button">' + mission.actionLabel + '</button>' +
+						'</div>';
+					const btn = card.querySelector("button");
+					btn.addEventListener("click", () => goToMission(mission.id));
+					missionsGrid.appendChild(card);
+				});
+			}
+
+			function renderDashboard() {
+				if (!activeAgent) return;
+				syncAgentWithGlobalProgress(activeAgent);
+				ensureBadges(activeAgent);
+				const profile = findProfile(activeAgent.profile);
+				const { current, next } = rankForPoints(activeAgent.points);
+				const board = getLeaderboard(activeAgent);
+
+				hudAvatar.src = profile.avatar;
+				hudName.textContent = "Agente " + activeAgent.username;
+				hudSub.textContent = "Nivel " + activeAgent.level + " | Puntuacion " + activeAgent.points + " | Monedas " + (activeAgent.coins || 0);
+				hudRank.textContent = "Rango: " + current.name;
+				hudPosition.textContent = "Posicion global: #" + board.position + " de " + board.total;
+
+				rankText.textContent = current.name + " - " + activeAgent.points + " pts";
+				if (next) {
+					const delta = Math.max(0, next.min - current.min);
+					const done = Math.max(0, activeAgent.points - current.min);
+					const percent = delta === 0 ? 100 : Math.min(100, Math.round((done / delta) * 100));
+					rankBar.style.width = percent + "%";
+					rankHint.textContent = "Siguiente rango: " + next.name + " en " + Math.max(0, next.min - activeAgent.points) + " pts.";
+				} else {
+					rankBar.style.width = "100%";
+					rankHint.textContent = "Rango maximo alcanzado.";
+				}
+
+				medalList.innerHTML = "";
+				MEDALS.forEach((medal) => {
+					const li = document.createElement("li");
+					const unlocked = activeAgent.badges.includes(medal.id);
+					li.className = unlocked ? "unlocked" : "";
+					li.textContent = (unlocked ? "Desbloqueada: " : "Bloqueada: ") + medal.label;
+					medalList.appendChild(li);
+				});
+
+				saveAgents();
+				renderMissions();
+			}
+
+			function destroyRadioAudio() {
+				if (!radioAudio) return;
+				radioAudio.pause();
+				radioAudio.currentTime = 0;
+				radioAudio.removeAttribute("src");
+				radioAudio.load();
+				radioAudio = null;
+			}
+
+			async function handleAuthSubmit(event) {
+				event.preventDefault();
+				authMsg.textContent = "";
+				authMsg.classList.remove("success");
+
+				const usernameInput = document.getElementById("username");
+				const passwordInput = document.getElementById("password");
+				const username = usernameInput.value.trim();
+				const password = passwordInput.value;
+
+				if (!username || !password) {
+					authMsg.textContent = "Completa usuario y contrasena.";
+					return;
+				}
+
+				const usernameLower = username.toLowerCase();
+				const passHash = await hashPassword(password);
+				let agent = agents.find((a) => a.usernameLower === usernameLower);
+
+				if (authMode === "new") {
+					if (agent) {
+						authMsg.textContent = "Ese usuario ya existe. Entra con tu agente.";
+						return;
+					}
+					agent = {
+						username,
+						usernameLower,
+						passHash,
+						points: 0,
+						coins: 0,
+						level: 1,
+						rank: "Recluta",
+						badges: [],
+						profile: profileSelect.value || "Axel",
+						createdAt: Date.now()
+					};
+					agents.push(agent);
+					authMsg.textContent = "Nuevo agente registrado correctamente.";
+					authMsg.classList.add("success");
+				} else {
+					if (!agent || agent.passHash !== passHash) {
+						authMsg.textContent = "Credenciales invalidas. Verifica tu contrasena.";
+						return;
+					}
+					authMsg.textContent = "Acceso autorizado.";
+					authMsg.classList.add("success");
+				}
+
+				setActiveAgent(agent);
+				syncAgentWithGlobalProgress(agent);
+				saveAgents();
+
+				renderDashboard();
+				showScreen("dashboardScreen");
+			}
+
+			function bootFromSession() {
+				if (!activeAgent) {
+					showScreen("introScreen");
+					return;
+				}
+				syncAgentWithGlobalProgress(activeAgent);
+				renderDashboard();
+				showScreen("dashboardScreen");
+			}
+
+			enterBtn.addEventListener("click", async () => {
+				screens.introScreen.classList.add("fade-out");
+				setTimeout(() => {
+					showScreen("transitionScreen");
+				}, 460);
+
+				radioAudio = new Audio("/audio/radio.mp3");
+				radioAudio.loop = true;
+				radioAudio.volume = 0.28;
+
+				try {
+					await Promise.all([introVideo.play(), radioAudio.play()]);
+				} catch {
+					// Si el navegador bloquea autoplay, se mantiene el flujo de video.
+				}
+			});
+
+			introVideo.addEventListener("ended", () => {
+				destroyRadioAudio();
+				showScreen("authScreen");
+			});
+
+			introVideo.addEventListener("error", () => {
+				destroyRadioAudio();
+				showScreen("authScreen");
+			});
+
+			authForm.addEventListener("submit", handleAuthSubmit);
+
+			modeExistingBtn.addEventListener("click", () => setAuthMode("existing"));
+			modeNewBtn.addEventListener("click", () => setAuthMode("new"));
+
+			profileSelect.addEventListener("change", () => {
+				updateAgentPreview(profileSelect.value || "Axel");
+			});
+
+			authClearBtn.addEventListener("click", () => {
+				localStorage.removeItem(ACTIVE_KEY);
+				authMsg.textContent = "Sesion local eliminada.";
+				authMsg.classList.add("success");
+			});
+
+			logoutBtn.addEventListener("click", () => {
+				localStorage.removeItem(ACTIVE_KEY);
+				activeAgent = null;
+				showScreen("authScreen");
+			});
+
+			window.addEventListener("storage", (event) => {
+				if (!activeAgent) return;
+				if ([GLOBAL_SCORE_KEY, GLOBAL_XP_KEY, GLOBAL_COINS_KEY].includes(event.key || "")) {
+					renderDashboard();
+				}
+			});
+
+			window.addEventListener("beforeunload", destroyRadioAudio);
+
+			setAuthMode("existing");
+
+			bootFromSession();
+		})();
+	</script>
 </body>
 </html>

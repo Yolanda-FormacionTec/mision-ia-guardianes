@@ -204,3 +204,12 @@ body {
 .stx-title-glitch {
   text-shadow: 2px 0 0 rgba(255, 0, 60, 0.5), -2px 0 0 rgba(0, 229, 255, 0.5);
 }
+/* Shake para respuesta incorrecta */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  15%, 55% { transform: translateX(-8px); }
+  35%, 75% { transform: translateX(8px); }
+}
+.verb-shake {
+  animation: shake 0.45s ease-in-out;
+}

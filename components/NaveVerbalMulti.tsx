@@ -20,6 +20,7 @@ type Particle = {
 
 export default function NaveVerbalMulti() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [restartKey, setRestartKey] = useState(0);
   const [screen, setScreen] = useState(1);
 
@@ -46,12 +47,11 @@ export default function NaveVerbalMulti() {
       currentTime: 0
     });
 
-    const sHit = typeof Audio !== "undefined" ? new Audio("/sounds/hit.mp3") : safeAudio();
-    const sFail = typeof Audio !== "undefined" ? new Audio("/sounds/fail.mp3") : safeAudio();
-    const sExplode = typeof Audio !== "undefined" ? new Audio("/sounds/boom.mp3") : safeAudio();
+    const sHit = typeof Audio !== "undefined" ? new Audio("/audio/ok.mp3") : safeAudio();
+    const sFail = typeof Audio !== "undefined" ? new Audio("/audio/error.mp3") : safeAudio();
 
     function stopSounds() {
-      [sHit, sFail, sExplode].forEach((s) => {
+      [sHit, sFail].forEach((s) => {
         s.pause();
         s.currentTime = 0;
       });
@@ -144,23 +144,21 @@ export default function NaveVerbalMulti() {
           if (w.correct) {
             sFail.pause();
             sFail.currentTime = 0;
-
-            sHit.pause();
             sHit.currentTime = 0;
             sHit.play?.();
-
             score++;
             spawnExplosion(w.x + width / 2, w.y - 20, "#00FFAA");
           } else {
             sHit.pause();
             sHit.currentTime = 0;
-
-            sFail.pause();
             sFail.currentTime = 0;
             sFail.play?.();
-
             lives--;
             spawnExplosion(w.x + width / 2, w.y - 20, "#FF4444");
+            if (wrapperRef.current) {
+              wrapperRef.current.classList.add("verb-shake");
+              setTimeout(() => wrapperRef.current?.classList.remove("verb-shake"), 450);
+            }
           }
 
           words.splice(i, 1);
@@ -270,43 +268,59 @@ export default function NaveVerbalMulti() {
       cancelAnimationFrame(animationFrame);
       clearInterval(spawnInterval);
       canvas.removeEventListener("click", handleClick);
+      stopSounds();
     };
   }, [restartKey, screen]);
 
   return (
-    <div style={{ textAlign: "center", marginTop: "16px" }}>
-      <canvas
-        ref={canvasRef}
-        width={600}
-        height={800}
-        style={{
-          background: "black",
-          border: "3px solid #00BFFF",
-          margin: "0 auto",
-          display: "block",
-          boxShadow: "0 0 18px rgba(0,191,255,0.7)"
-        }}
-      />
+    <div style={{ display: "flex", alignItems: "flex-start", gap: "16px", justifyContent: "center" }}>
+      <div ref={wrapperRef} style={{ textAlign: "center", marginTop: "16px" }}>
+        <canvas
+          ref={canvasRef}
+          width={600}
+          height={800}
+          style={{
+            background: "black",
+            border: "3px solid #00BFFF",
+            margin: "0 auto",
+            display: "block",
+            boxShadow: "0 0 18px rgba(0,191,255,0.7)"
+          }}
+        />
 
-      <button
-        onClick={() => {
-          setScreen(1);
-          setRestartKey((k) => k + 1);
-        }}
-        style={{
-          marginTop: "12px",
-          padding: "8px 18px",
-          borderRadius: "999px",
-          border: "none",
-          cursor: "pointer",
-          background: "linear-gradient(135deg, #00BFFF, #0044FF)",
-          color: "#fff",
-          fontWeight: 700,
-          boxShadow: "0 0 12px rgba(0,191,255,0.7)"
-        }}
-      >
-        REINICIAR PARTIDA
-      </button>
+        <button
+          onClick={() => {
+            setScreen(1);
+            setRestartKey((k) => k + 1);
+          }}
+          style={{
+            marginTop: "12px",
+            padding: "8px 18px",
+            borderRadius: "999px",
+            border: "none",
+            cursor: "pointer",
+            background: "linear-gradient(135deg, #00BFFF, #0044FF)",
+            color: "#fff",
+            fontWeight: 700,
+            boxShadow: "0 0 12px rgba(0,191,255,0.7)"
+          }}
+        >
+          REINICIAR PARTIDA
+        </button>
+      </div>
+      <div style={{ flexShrink: 0, width: "100px", paddingTop: "24px" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/katia/katia.jpg"
+          alt="Katia"
+          style={{
+            width: "100px",
+            borderRadius: "12px",
+            boxShadow: "0 0 14px rgba(0,191,255,0.55)",
+            display: "block"
+          }}
+        />
+      </div>
     </div>
   );
 }

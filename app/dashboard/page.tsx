@@ -60,18 +60,22 @@ export default function Dashboard() {
   return (
     <main className={`cmd-wrap ${protocolTriggered ? "cmd-flash" : ""}`}>
       <style dangerouslySetInnerHTML={{ __html: `
-         .cmd-wrap { min-height: 100vh; padding: 18px; background: radial-gradient(circle at 30% 0%, rgba(231,29,54,.14), transparent 46%), #011627; color: #fff; font-family: monospace; position: relative; overflow: hidden; }
+         .cmd-wrap { min-height: 100vh; padding: 18px; background: radial-gradient(circle at 22% 0%, rgba(231,29,54,.18), transparent 34%), radial-gradient(circle at 85% 10%, rgba(56,189,248,.10), transparent 24%), linear-gradient(180deg, #070511 0%, #011627 48%, #08030c 100%); color: #fff; font-family: monospace; position: relative; overflow: hidden; }
          .glass { background: rgba(255,255,255,.06); backdrop-filter: blur(15px); border: 1px solid rgba(154,217,255,.25); border-radius: 14px; }
          .arcade { border: 1px solid #E71D36; border-bottom: 4px solid #8f1322; box-shadow: 0 0 16px rgba(231,29,54,.35); }
          .agent-card { padding: 16px; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
         .energy { height: 10px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
         .energy > span { height: 100%; display: block; background: linear-gradient(90deg,#E71D36,#ff8798); box-shadow: 0 0 12px rgba(231,29,54,.7); }
         .zone-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap: 14px; margin-top: 16px; }
-        .zone { padding: 16px; position: relative; overflow: hidden; }
+        .zone { padding: 16px; position: relative; overflow: hidden; transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease; }
+        .zone:hover { transform: translateY(-4px); box-shadow: 0 0 24px rgba(231,29,54,.22); }
+        .zone-media { width: 100%; height: 140px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(154,217,255,.25); margin-bottom: 10px; }
         .zone h3 { font-weight: 900; letter-spacing: .16rem; margin-bottom: 8px; }
         .zone p { color: #cde8ff; font-size: .86rem; line-height: 1.45; }
+        .zone-tag { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid rgba(154,217,255,.28); color: #9ad9ff; font-size: .68rem; letter-spacing: .14rem; margin-bottom: 10px; }
         .btn { width: 100%; margin-top: 12px; background: rgba(231,29,54,.2); color: #fff; border: 1px solid #E71D36; border-bottom: 4px solid #8f1322; border-radius: 8px; padding: 11px; font-weight: 900; letter-spacing: .12rem; cursor: pointer; }
         .btn:hover { filter: brightness(1.1); }
+        .btn[disabled] { opacity: .45; cursor: not-allowed; filter: none; }
         .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
         .tab { min-width: 180px; border-radius: 8px; padding: 10px; cursor: pointer; font-weight: 900; letter-spacing: .12rem; border: 1px solid rgba(154,217,255,.3); color: #9ad9ff; background: rgba(255,255,255,.03); }
         .tab.active { color: #fff; border-color: #E71D36; box-shadow: 0 0 14px rgba(231,29,54,.45); }
@@ -123,25 +127,51 @@ export default function Dashboard() {
       {zona === "laboratorio" && (
         <section className="zone-grid">
           <article className="glass zone">
+            <img src="/asignaturas/lengua.jpg" alt="Lengua" className="zone-media" />
+            <p className="zone-tag">DOSSIER LINGÜÍSTICO</p>
             <h3>MISIÓN LENGUA</h3>
-            <p>Polisemia, signos de interrogación, semántica y juegos arcade lingüísticos.</p>
+            <p>Ortografía extrema, verbos, repaso visual y expedientes narrativos con estética VHS.</p>
             <button className="btn arcade" onClick={() => abrirRuta("/dashboard/archivo/lengua")}>ABRIR LABORATORIO LENGUA</button>
           </article>
           <article className="glass zone">
+            <img src="/asignaturas/sociales.jpg" alt="Sociales" className="zone-media" />
+            <p className="zone-tag">ARCHIVO TERRITORIAL</p>
             <h3>MISIÓN SOCIALES</h3>
             <p>Agua, aire, sectores económicos y comercio con recompensas de Energía Estelar.</p>
             <button className="btn arcade" onClick={() => abrirRuta("/dashboard/archivo/sociales")}>ABRIR LABORATORIO SOCIALES</button>
           </article>
           <article className="glass zone">
+            <img src="/asignaturas/mates.jpg" alt="Matemáticas" className="zone-media" />
+            <p className="zone-tag">NÚCLEO DE CÁLCULO</p>
+            <h3>MISIÓN MATEMÁTICAS</h3>
+            <p>Cálculo, lógica y resolución de problemas por niveles.</p>
+            <button className="btn arcade" onClick={() => abrirRuta("/dashboard/archivo/matematicas")}>ABRIR LABORATORIO MATEMÁTICAS</button>
+          </article>
+          <article className="glass zone">
+            <img src="/asignaturas/ingles.jpg" alt="Inglés" className="zone-media" />
+            <p className="zone-tag">EXPEDIENTE A1-B1</p>
             <h3>MISIÓN INGLÉS</h3>
-            <p>Desafío de deportes y vocabulario táctico para entrenamiento de campo.</p>
-            <button className="btn arcade" onClick={() => abrirRuta("/hub/sociales")}>ENTRAR A DEPORTES</button>
+            <p>Vocabulario por niveles, listening, speaking y writing con bonus y cronómetro.</p>
+            <button className="btn arcade" onClick={() => abrirRuta("/dashboard/archivo/ingles")}>ABRIR MÓDULO INGLÉS</button>
+          </article>
+          <article className="glass zone">
+            <img src="/asignaturas/naturales.jpg" alt="Naturales" className="zone-media" />
+            <p className="zone-tag">LABORATORIO BIOLÓGICO</p>
+            <h3>MISIÓN NATURALES</h3>
+            <p>Aparatos del cuerpo humano, funciones vitales y puzzle para colocar órganos.</p>
+            <button className="btn arcade" onClick={() => abrirRuta("/dashboard/archivo/naturales")}>ABRIR MÓDULO NATURALES</button>
           </article>
         </section>
       )}
 
       {zona === "brecha" && (
         <section className="zone-grid">
+          <article className="glass zone">
+            <img src="/asignaturas/sociales.jpg" alt="Misión Satelital" className="zone-media" />
+            <h3>MISIÓN SATELITAL</h3>
+            <p>Sensores térmicos, temperatura en tiempo real y cálculo de medias por localización.</p>
+            <button className="btn arcade" onClick={() => abrirRuta("/dashboard/misiones/operacion")}>ABRIR MISIÓN SATELITAL</button>
+          </article>
           <article className={`glass zone ${breachUnlocked ? "" : "locked"}`}>
             <h3>PORTAL ÉTICA IA</h3>
             <p>Zona de decisiones críticas sobre IA responsable, privacidad y sesgos algorítmicos.</p>

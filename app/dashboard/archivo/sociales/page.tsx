@@ -77,30 +77,33 @@ export default function SocialesDuolingoPage(): React.ReactElement {
     setErrors([]);
 
     try {
-      const response = await fetch("https://api.languagetool.org/v2/check", {
+      const response = await fetch("/api/ortografia", {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ text: spellingText, language: "es" }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texto: spellingText }),
       });
       const data = await response.json();
 
-      if (data.matches && data.matches.length > 0) {
+      if (data.errors && data.errors.length > 0) {
         setFeedback("error");
-        const foundErrors = data.matches.map((m: any) => ({
-          word: spellingText.substring(m.offset, m.offset + m.length),
-          message: m.message
-        }));
-        setErrors(foundErrors);
+        setErrors(data.errors.map((item: any) => ({
+          word: item.word,
+          message: item.suggestion ? `${item.message} Sugerencia: ${item.suggestion}` : item.message
+        })));
         removeCoins(5);
         setCoinAnim("-5 Monedas");
-      } else {
+      } else if (data.puntos) {
         setFeedback("correct");
         addCoins(15);
         addXp(50);
         setCoinAnim("+15 Monedas");
+      } else {
+        setFeedback("error");
+        setErrors([{ word: "texto", message: data.error || "No se pudo validar el texto." }]);
       }
-    } catch (e) {
-      setFeedback("correct");
+    } catch {
+      setFeedback("error");
+      setErrors([{ word: "conexión", message: "No se pudo revisar la ortografía en este momento." }]);
     } finally {
       setIsChecking(false);
       setTimeout(() => setCoinAnim(null), 3000);
@@ -116,6 +119,14 @@ export default function SocialesDuolingoPage(): React.ReactElement {
     { id: "comercio", label: "El Comercio", videoType: "none", videoSrc: "" }, // NUEVA PESTAÑA
     { id: "repaso", label: "Repaso y Juegos", videoType: "none", videoSrc: "" },
   ];
+
+  const cambiarSeccion = (nextTab: string) => {
+    audioManager.killSwitch();
+    audioManager.playEffect("click");
+    setActiveTab(nextTab);
+    setFeedback("idle");
+    setErrors([]);
+  };
 
   const currentTabData = tabs.find(t => t.id === activeTab);
 
@@ -324,10 +335,3 @@ export default function SocialesDuolingoPage(): React.ReactElement {
     </main>
   );
 }
-  const cambiarSeccion = (nextTab: string) => {
-    audioManager.killSwitch();
-    audioManager.playEffect("click");
-    setActiveTab(nextTab);
-    setFeedback("idle");
-    setErrors([]);
-  };

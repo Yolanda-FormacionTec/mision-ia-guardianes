@@ -1,27 +1,9 @@
 import { NextResponse } from "next/server";
+import { ORTHOGRAPHY_RULES } from "@/lib/orthographyMissionData";
 
-const REGLAS_ORTOGRAFIA: { error: RegExp; correccion: string }[] = [
-  { error: /\bhaver\b/gi, correccion: "haber" },
-  { error: /\bhiso\b/gi, correccion: "hizo" },
-  { error: /\bexámen\b/gi, correccion: "examen" },
-  { error: /\bcamion\b/gi, correccion: "camión" },
-  { error: /\barbol\b/gi, correccion: "árbol" },
-  { error: /\bvalla\b/gi, correccion: "vaya" },
-  { error: /\bcazería\b/gi, correccion: "cacería" },
-  { error: /\bfacil\b/gi, correccion: "fácil" },
-  { error: /\baccion\b/gi, correccion: "acción" },
-  { error: /\bcorazon\b/gi, correccion: "corazón" },
-  { error: /\bposter\b/gi, correccion: "póster" },
-  { error: /\bsofa\b/gi, correccion: "sofá" },
-  { error: /\btelevision\b/gi, correccion: "televisión" },
-  { error: /\bavion\b/gi, correccion: "avión" },
-  { error: /\bleccion\b/gi, correccion: "lección" },
-  { error: /\bemocion\b/gi, correccion: "emoción" },
-  { error: /\bperdon\b/gi, correccion: "perdón" },
-  { error: /\bexplicacion\b/gi, correccion: "explicación" },
-  { error: /\binformacion\b/gi, correccion: "información" },
-  { error: /\bestacion\b/gi, correccion: "estación" }
-];
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 export async function POST(req: Request) {
   try {
@@ -79,11 +61,12 @@ export async function POST(req: Request) {
     let corrected = text;
     let faltas = 0;
 
-    REGLAS_ORTOGRAFIA.forEach(({ error, correccion }) => {
+    ORTHOGRAPHY_RULES.forEach(({ wrong, correct }) => {
+      const error = new RegExp(`\\b${escapeRegExp(wrong)}\\b`, "gi");
       const matches = corrected.match(error);
       if (matches) {
         faltas += matches.length;
-        corrected = corrected.replace(error, correccion);
+        corrected = corrected.replace(error, correct);
       }
     });
 
