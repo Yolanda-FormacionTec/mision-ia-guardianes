@@ -15,6 +15,10 @@ export default function Dashboard() {
   const [showThanks, setShowThanks] = useState(false);
   const [playerName, setPlayerName] = useState<string>("");
   const [score, setScore] = useState<number>(0);
+  const [adminAuthenticated, setAdminAuthenticated] = useState(false);
+  const [adminPassword, setAdminPassword] = useState("");
+  const [adminMessage, setAdminMessage] = useState("");
+  const [adminLoading, setAdminLoading] = useState(false);
 
   useEffect(() => {
     const datos = localStorage.getItem("agente_activo");
@@ -32,6 +36,28 @@ export default function Dashboard() {
 
     return () => audioManager.killSwitch();
   }, [router]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const checkSession = async () => {
+      try {
+        const res = await fetch("/api/admin-session", { cache: "no-store" });
+        const data = await res.json();
+        if (mounted && data?.authenticated) {
+          setAdminAuthenticated(true);
+          setAdminMessage("Acceso docente activo.");
+        }
+      } catch {
+        if (mounted) setAdminMessage("No se pudo verificar sesión docente.");
+      }
+    };
+
+    checkSession();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (protocolTriggered) audioManager.playEffect("alarm");
@@ -57,6 +83,52 @@ export default function Dashboard() {
     router.push(path);
   };
 
+  const loginAdmin = async () => {
+    if (!adminPassword.trim()) {
+      setAdminMessage("Introduce la contraseña docente.");
+      return;
+    }
+
+    setAdminLoading(true);
+    setAdminMessage("Validando acceso...");
+
+    try {
+      const res = await fetch("/api/admin-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: adminPassword }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data?.ok) {
+        setAdminAuthenticated(false);
+        setAdminMessage(data?.message || "Contraseña incorrecta.");
+        return;
+      }
+
+      setAdminAuthenticated(true);
+      setAdminPassword("");
+      setAdminMessage("Acceso docente concedido.");
+    } catch {
+      setAdminMessage("Error de conexión con el control docente.");
+    } finally {
+      setAdminLoading(false);
+    }
+  };
+
+  const logoutAdmin = async () => {
+    setAdminLoading(true);
+    try {
+      await fetch("/api/admin-logout", { method: "POST" });
+      setAdminAuthenticated(false);
+      setAdminMessage("Sesión docente cerrada.");
+    } catch {
+      setAdminMessage("No se pudo cerrar la sesión docente.");
+    } finally {
+      setAdminLoading(false);
+    }
+  };
+
   return (
     <main className={`cmd-wrap ${protocolTriggered ? "cmd-flash" : ""}`}>
       <style dangerouslySetInnerHTML={{ __html: `
@@ -72,6 +144,7 @@ export default function Dashboard() {
         .zone-media { width: 100%; height: 140px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(154,217,255,.25); margin-bottom: 10px; }
         .zone h3 { font-weight: 900; letter-spacing: .16rem; margin-bottom: 8px; }
         .zone p { color: #cde8ff; font-size: .86rem; line-height: 1.45; }
+        .admin-input { width: 100%; border-radius: 8px; padding: 10px; border: 1px solid rgba(154,217,255,.28); background: rgba(0,0,0,.3); color: #fff; margin-top: 10px; }
         .zone-tag { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid rgba(154,217,255,.28); color: #9ad9ff; font-size: .68rem; letter-spacing: .14rem; margin-bottom: 10px; }
         .btn { width: 100%; margin-top: 12px; background: rgba(231,29,54,.2); color: #fff; border: 1px solid #E71D36; border-bottom: 4px solid #8f1322; border-radius: 8px; padding: 11px; font-weight: 900; letter-spacing: .12rem; cursor: pointer; }
         .btn:hover { filter: brightness(1.1); }
@@ -177,8 +250,29 @@ export default function Dashboard() {
             <p>Zona de decisiones críticas sobre IA responsable, privacidad y sesgos algorítmicos.</p>
             {!breachUnlocked ? (
               <p className="locked-label">BLOQUEADA // REQUIERE 100 ENERGÍA ESTELAR</p>
+            ) : !adminAuthenticated ? (
+              <>
+                <p className="locked-label">EDICIÓN BLOQUEADA // SOLO DOCENTE</p>
+                <input
+                  type="password"
+                  value={adminPassword}
+                  onChange={(event) => setAdminPassword(event.target.value)}
+                  placeholder="Contraseña docente"
+                  className="admin-input"
+                />
+                <button className="btn arcade" disabled={adminLoading} onClick={loginAdmin}>
+                  {adminLoading ? "VERIFICANDO..." : "AUTORIZAR DOCENTE"}
+                </button>
+                {!!adminMessage && <p className="locked-label">{adminMessage}</p>}
+              </>
             ) : (
-              <button className="btn arcade" onClick={() => abrirRuta("/clasificado")}>CRUZAR LA BRECHA</button>
+              <>
+                <p className="zone-tag">ACCESO DOCENTE ACTIVADO</p>
+                <button className="btn arcade" onClick={() => abrirRuta("/clasificado")}>ABRIR PANEL DE SUBIDAS</button>
+                <button className="btn" disabled={adminLoading} onClick={logoutAdmin}>
+                  {adminLoading ? "CERRANDO..." : "CERRAR SESIÓN DOCENTE"}
+                </button>
+              </>
             )}
           </article>
         </section>
