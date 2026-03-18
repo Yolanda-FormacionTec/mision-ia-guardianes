@@ -18,6 +18,7 @@ type AgentUser = {
   username: string;
   usernameLower: string;
   passHash: string;
+  recoveryHash?: string;
   profileId: string;
   createdAt: number;
 };
@@ -83,7 +84,12 @@ export default function GuardianesLanding() {
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [signupRecoveryCode, setSignupRecoveryCode] = useState("");
   const [profileId, setProfileId] = useState<string>(AGENTS[0].id);
+  const [showUserRecovery, setShowUserRecovery] = useState(false);
+  const [recoveryUser, setRecoveryUser] = useState("");
+  const [recoveryCode, setRecoveryCode] = useState("");
+  const [recoveryNewPassword, setRecoveryNewPassword] = useState("");
   const [msg, setMsg] = useState("");
 
   const transitionVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -189,16 +195,77 @@ export default function GuardianesLanding() {
       return;
     }
 
+    if (!signupRecoveryCode.trim()) {
+      setMsg("Define un código de recuperación para poder restaurar la contraseña.");
+      return;
+    }
+
+    const recoveryHash = await hashPassword(signupRecoveryCode.trim().toLowerCase());
+
     const created: AgentUser = {
       username: cleanUser,
       usernameLower,
       passHash,
+      recoveryHash,
       profileId,
       createdAt: Date.now(),
     };
 
     setUsers((prev) => [...prev, created]);
     activateUser(created);
+  }
+
+  async function handleUserRecovery() {
+    setMsg("");
+
+    const cleanUser = recoveryUser.trim();
+    const cleanCode = recoveryCode.trim().toLowerCase();
+    const cleanPassword = recoveryNewPassword.trim();
+
+    if (!cleanUser || !cleanCode || !cleanPassword) {
+      setMsg("Completa usuario, código de recuperación y nueva contraseña.");
+      return;
+    }
+
+    const usernameLower = cleanUser.toLowerCase();
+    const index = users.findIndex((u) => u.usernameLower === usernameLower);
+
+    if (index === -1) {
+      setMsg("No existe ese usuario.");
+      return;
+    }
+
+    const codeHash = await hashPassword(cleanCode);
+    const legacyCodeOk = cleanCode === "restaurar-usuario-2026";
+    const storedRecoveryHash = users[index].recoveryHash;
+    const isRecoveryValid = storedRecoveryHash ? storedRecoveryHash === codeHash : legacyCodeOk;
+
+    if (!isRecoveryValid) {
+      setMsg("Código de recuperación inválido.");
+      return;
+    }
+
+    const newPassHash = await hashPassword(cleanPassword);
+    setUsers((prev) =>
+      prev.map((u, i) =>
+        i === index
+          ? {
+              ...u,
+              passHash: newPassHash,
+              recoveryHash: storedRecoveryHash || codeHash,
+            }
+          : u
+      )
+    );
+
+    setUsername(cleanUser);
+    setPassword("");
+    setShowUserRecovery(false);
+    setRecoveryUser("");
+    setRecoveryCode("");
+    setRecoveryNewPassword("");
+    setMsg("Contraseña restablecida. Ya puedes entrar con tu agente.");
+    setMode("existing");
   }
 
   function activateUser(user: AgentUser) {
@@ -304,6 +371,16 @@ export default function GuardianesLanding() {
                     </select>
                   </label>
 
+                  <label>
+                    CODIGO DE RECUPERACION
+                    <input
+                      value={signupRecoveryCode}
+                      onChange={(e) => setSignupRecoveryCode(e.target.value)}
+                      maxLength={64}
+                      placeholder="Ejemplo: mi-pista-secreta"
+                    />
+                  </label>
+
                   <div className="profile-preview">
                     <img src={selectedProfile.img} alt={selectedProfile.nombre} />
                     <div>
@@ -326,6 +403,39 @@ export default function GuardianesLanding() {
             </form>
 
             {msg && <p className="warn-msg">{msg}</p>}
+
+            <div className="recover-box">
+              <button
+                type="button"
+                className="recover-toggle"
+                onClick={() => setShowUserRecovery((prev) => !prev)}
+              >
+                {showUserRecovery ? "OCULTAR RECUPERACION" : "OLVIDE MI CONTRASENA"}
+              </button>
+
+              {showUserRecovery && (
+                <div className="recover-panel">
+                  <label>
+                    USUARIO
+                    <input value={recoveryUser} onChange={(e) => setRecoveryUser(e.target.value)} maxLength={24} />
+                  </label>
+                  <label>
+                    CODIGO DE RECUPERACION
+                    <input type="password" value={recoveryCode} onChange={(e) => setRecoveryCode(e.target.value)} maxLength={64} />
+                  </label>
+                  <label>
+                    NUEVA CONTRASENA
+                    <input type="password" value={recoveryNewPassword} onChange={(e) => setRecoveryNewPassword(e.target.value)} maxLength={64} />
+                  </label>
+                  <button type="button" className="mode-btn active" onClick={handleUserRecovery}>
+                    RESTABLECER CONTRASENA
+                  </button>
+                  <p className="recover-note">
+                    Cuentas antiguas sin código pueden usar una vez: restaurar-usuario-2026
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         </section>
       )}
@@ -590,6 +700,37 @@ export default function GuardianesLanding() {
           margin-top: 10px;
           color: #ffd36a;
           min-height: 1.2rem;
+        }
+
+        .recover-box {
+          margin-top: 14px;
+          border-top: 1px dashed rgba(255, 255, 255, 0.2);
+          padding-top: 12px;
+        }
+
+        .recover-toggle {
+          border: 1px solid rgba(80, 227, 255, 0.45);
+          background: rgba(80, 227, 255, 0.1);
+          color: #c8f5ff;
+          border-radius: 10px;
+          padding: 9px 12px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          cursor: pointer;
+          font-size: 0.78rem;
+        }
+
+        .recover-panel {
+          margin-top: 10px;
+          display: grid;
+          gap: 10px;
+        }
+
+        .recover-note {
+          color: #ffe6ad;
+          font-size: 0.78rem;
+          line-height: 1.35;
+          margin: 0;
         }
 
         @media (max-width: 640px) {

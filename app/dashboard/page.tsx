@@ -24,6 +24,9 @@ export default function Dashboard() {
   const [adminPassword, setAdminPassword] = useState("");
   const [adminMessage, setAdminMessage] = useState("");
   const [adminLoading, setAdminLoading] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState("");
+  const [recoveryMessage, setRecoveryMessage] = useState("");
+  const [recoveryLoading, setRecoveryLoading] = useState(false);
 
   useEffect(() => {
     const datos = localStorage.getItem("agente_activo");
@@ -129,6 +132,39 @@ export default function Dashboard() {
       setAdminMessage("No se pudo cerrar la sesión docente.");
     } finally {
       setAdminLoading(false);
+    }
+  };
+
+  const recoverAdminAccess = async () => {
+    if (!recoveryCode.trim()) {
+      setRecoveryMessage("Introduce el código de recuperación docente.");
+      return;
+    }
+
+    setRecoveryLoading(true);
+    setRecoveryMessage("Validando recuperación...");
+
+    try {
+      const res = await fetch("/api/admin-recovery", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recoveryCode }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data?.ok) {
+        setRecoveryMessage(data?.message || "Código de recuperación inválido.");
+        return;
+      }
+
+      setAdminAuthenticated(true);
+      setRecoveryCode("");
+      setRecoveryMessage("Acceso docente recuperado.");
+      setAdminMessage("Acceso docente concedido por recuperación.");
+    } catch {
+      setRecoveryMessage("Error de conexión durante la recuperación.");
+    } finally {
+      setRecoveryLoading(false);
     }
   };
 
@@ -267,6 +303,21 @@ export default function Dashboard() {
                   {adminLoading ? "VERIFICANDO..." : "AUTORIZAR DOCENTE"}
                 </button>
                 {!!adminMessage && <p className="locked-label">{adminMessage}</p>}
+
+                <div style={{ marginTop: "12px", borderTop: "1px dashed rgba(255,255,255,.2)", paddingTop: "10px" }}>
+                  <p className="locked-label">¿Olvidaste la contraseña? Usa código de recuperación.</p>
+                  <input
+                    type="password"
+                    value={recoveryCode}
+                    onChange={(event) => setRecoveryCode(event.target.value)}
+                    placeholder="Código recuperación: restaurar-guardianes-2026"
+                    className="admin-input"
+                  />
+                  <button className="btn" disabled={recoveryLoading} onClick={recoverAdminAccess}>
+                    {recoveryLoading ? "RECUPERANDO..." : "RECUPERAR ACCESO DOCENTE"}
+                  </button>
+                  {!!recoveryMessage && <p className="locked-label">{recoveryMessage}</p>}
+                </div>
               </>
             ) : (
               <>
