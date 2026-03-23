@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import ResultConfetti from "@/components/ResultConfetti";
 import { useGame } from "@/app/context/GameContext";
 
@@ -131,14 +131,21 @@ export default function InglesPage() {
   const [statusText, setStatusText] = useState("Ready for mission.");
   const [writingAnswer, setWritingAnswer] = useState("");
   const [speechTranscript, setSpeechTranscript] = useState("");
+  const [options, setOptions] = useState<string[]>([]);
 
   const currentVocab = VOCABULARY[tier][round % VOCABULARY[tier].length];
   const currentWriting = WRITING_CARDS[tier][round % WRITING_CARDS[tier].length];
   const currentListening = LISTENING_CARDS[tier][round % LISTENING_CARDS[tier].length];
 
-  const options = useMemo(() => {
-    const distractorPool = currentVocab.distractors.slice(0, 5);
-    return [currentVocab.spanish, ...distractorPool].sort(() => Math.random() - 0.5);
+  useEffect(() => {
+    // Keep SSR and first client render deterministic; randomize after mount.
+    const baseOptions = [currentVocab.spanish, ...currentVocab.distractors.slice(0, 5)];
+    const shuffled = [...baseOptions];
+    for (let i = shuffled.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    setOptions(shuffled);
   }, [currentVocab]);
 
   useEffect(() => {

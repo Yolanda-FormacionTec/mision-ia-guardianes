@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import ResultConfetti from "@/components/ResultConfetti";
 import { useGame } from "@/app/context/GameContext";
 
@@ -30,23 +30,65 @@ const DIGESTIVE_SEQUENCE = [
   "Intestino grueso",
 ] as const;
 
-type ScienceConversionChallenge = {
-  prompt: string;
-  answer: number;
-  unit: string;
-};
+type BodySystemId = "respiratorio" | "circulatorio" | "digestivo" | "nervioso";
 
-function randomScienceConversion(): ScienceConversionChallenge {
-  const items: ScienceConversionChallenge[] = [
-    { prompt: "Convierte 4 litros a mililitros", answer: 4000, unit: "ml" },
-    { prompt: "Convierte 850 mililitros a litros", answer: 0.85, unit: "L" },
-    { prompt: "Convierte 6 decilitros a centilitros", answer: 60, unit: "cl" },
-    { prompt: "Convierte 140 centilitros a decilitros", answer: 14, unit: "dl" },
-    { prompt: "Convierte 3.2 kilos a gramos", answer: 3200, unit: "g" },
-    { prompt: "Convierte 950 gramos a kilos", answer: 0.95, unit: "kg" },
-  ];
-  return items[Math.floor(Math.random() * items.length)];
-}
+const BODY_SYSTEM_CONTENT: Record<BodySystemId, {
+  label: string;
+  videoUrl: string;
+  description: string;
+  parts: string[];
+  process: string[];
+}> = {
+  respiratorio: {
+    label: "Aparato respiratorio",
+    videoUrl: "https://www.youtube.com/embed/uUpdItCbr24?si=77pbxuNkQYiYRZ-F",
+    description: "Observa nariz, tráquea y pulmones: este aparato mete oxígeno y expulsa dióxido de carbono.",
+    parts: ["Nariz", "Faringe", "Tráquea", "Bronquios", "Pulmones", "Diafragma"],
+    process: [
+      "El aire entra por la nariz y se filtra.",
+      "Baja por tráquea y bronquios hasta los pulmones.",
+      "En los alveolos, el oxígeno pasa a la sangre.",
+      "La sangre devuelve dióxido de carbono para expulsarlo al exhalar."
+    ],
+  },
+  circulatorio: {
+    label: "Aparato circulatorio",
+    videoUrl: "https://www.youtube.com/embed/acwdt48G4Gw?si=RkWC8A2gcEJrp21z",
+    description: "Incluye corazón y vasos sanguíneos: transporta oxígeno y nutrientes por todo el cuerpo.",
+    parts: ["Corazón", "Arterias", "Venas", "Capilares", "Sangre"],
+    process: [
+      "El corazón impulsa la sangre con cada latido.",
+      "Las arterias llevan sangre con oxígeno hacia los órganos.",
+      "En capilares se entregan nutrientes y oxígeno a las células.",
+      "Las venas devuelven la sangre al corazón para comenzar de nuevo."
+    ],
+  },
+  digestivo: {
+    label: "Aparato digestivo",
+    videoUrl: "https://www.youtube.com/embed/LNzUhQLig6o?si=yArOEfBIThTCGAaU",
+    description: "Mira intestinos y órganos digestivos: transforman alimentos en energía para vivir y crecer.",
+    parts: ["Boca", "Esófago", "Estómago", "Hígado", "Intestino delgado", "Intestino grueso"],
+    process: [
+      "La comida se mastica y mezcla con saliva en la boca.",
+      "Pasa por el esófago hasta el estómago.",
+      "En el estómago se mezcla con jugos digestivos.",
+      "En el intestino delgado se absorben nutrientes.",
+      "En el intestino grueso se absorbe agua y se forman desechos."
+    ],
+  },
+  nervioso: {
+    label: "Sistema nervioso",
+    videoUrl: "https://www.youtube.com/embed/UOusAbYrRL8?si=2LLrySKPzmjeObQS",
+    description: "Con cerebro y nervios, envía mensajes para pensar, sentir y mover el cuerpo.",
+    parts: ["Cerebro", "Cerebelo", "Médula espinal", "Nervios"],
+    process: [
+      "Los sentidos recogen información del entorno.",
+      "La información viaja por nervios hasta el cerebro.",
+      "El cerebro interpreta y decide una respuesta.",
+      "La orden vuelve por nervios a músculos u órganos."
+    ],
+  },
+};
 
 export default function NaturalesPage() {
   const { addCoins, addXp } = useGame();
@@ -55,22 +97,21 @@ export default function NaturalesPage() {
   const [feedback, setFeedback] = useState("Arrastra cada órgano a su lugar dentro del cuerpo.");
   const [showStudyCards, setShowStudyCards] = useState(false);
   const [digestiveOrder, setDigestiveOrder] = useState<string[]>([]);
-  const [scienceConversion, setScienceConversion] = useState<ScienceConversionChallenge>(() => randomScienceConversion());
-  const [scienceAnswer, setScienceAnswer] = useState("");
-  const [scienceStreak, setScienceStreak] = useState(0);
+  const [digestiveStepsShuffled, setDigestiveStepsShuffled] = useState<string[]>(() => [...DIGESTIVE_SEQUENCE]);
   const [burstTone, setBurstTone] = useState<"success" | "error">("success");
   const [burstKey, setBurstKey] = useState(0);
+  const [activeBodySystem, setActiveBodySystem] = useState<BodySystemId>("respiratorio");
 
   const remaining = useMemo(() => ORGANS.filter((organ) => !placed[organ.id]), [placed]);
-  const digestiveStepsShuffled = useMemo(
-    () => [...DIGESTIVE_SEQUENCE].sort(() => Math.random() - 0.5),
-    []
-  );
 
   const triggerBurst = (tone: "success" | "error") => {
     setBurstTone(tone);
     setBurstKey((value) => value + 1);
   };
+
+  useEffect(() => {
+    setDigestiveStepsShuffled([...DIGESTIVE_SEQUENCE].sort(() => Math.random() - 0.5));
+  }, []);
 
   const toggleDigestiveStep = (step: string) => {
     setDigestiveOrder((current) => {
@@ -99,28 +140,6 @@ export default function NaturalesPage() {
       setFeedback("La secuencia no es correcta. Piensa por dónde viaja primero el alimento.");
       triggerBurst("error");
     }
-  };
-
-  const submitScienceConversion = () => {
-    const user = parseFloat(scienceAnswer.replace(",", "."));
-    if (Number.isNaN(user)) return;
-
-    const ok = Math.abs(user - scienceConversion.answer) < 0.001;
-    if (ok) {
-      const next = scienceStreak + 1;
-      setScienceStreak(next);
-      setFeedback("Conversión correcta. El laboratorio de medidas está bajo control.");
-      addXp(6 + Math.min(4, next));
-      addCoins(1 + (next >= 3 ? 1 : 0));
-      triggerBurst("success");
-      setScienceConversion(randomScienceConversion());
-      setScienceAnswer("");
-      return;
-    }
-
-    setScienceStreak(0);
-    setFeedback(`No es correcto. Valor esperado: ${scienceConversion.answer} ${scienceConversion.unit}.`);
-    triggerBurst("error");
   };
 
   const handleDrop = (target: OrganId) => {
@@ -300,28 +319,74 @@ export default function NaturalesPage() {
         </section>
 
         <section style={{ marginTop: "18px", borderRadius: "24px", padding: "18px", background: "rgba(8, 15, 28, 0.86)", border: "1px solid rgba(255,255,255,0.12)" }}>
-          <p style={{ color: "#67e8f9", letterSpacing: "0.16rem", fontSize: "0.75rem", marginBottom: "8px" }}>LABORATORIO DE MEDIDAS // NATURALES</p>
-          <h2 style={{ marginTop: 0, fontSize: "1.45rem" }}>Convierte unidades del cuerpo y la ciencia</h2>
-          <p style={{ color: "#d8e9ff" }}>Entrena litros, mililitros, decilitros, centilitros, gramos y kilos.</p>
+          <p style={{ color: "#93c5fd", letterSpacing: "0.16rem", fontSize: "0.75rem", marginBottom: "8px" }}>AULA VISUAL // APARATOS DEL CUERPO</p>
+          <h2 style={{ marginTop: 0, fontSize: "1.45rem" }}>Aprende cada aparato con vídeo y guía didáctica</h2>
+          <p style={{ color: "#d8e9ff", marginBottom: "12px" }}>
+            Selecciona un aparato para ver su explicación visual, las partes principales y el proceso paso a paso.
+          </p>
 
-          <div style={{ borderRadius: "16px", border: "1px solid rgba(125,211,252,0.34)", padding: "12px", background: "rgba(6,182,212,0.08)", marginTop: "10px" }}>
-            <p style={{ margin: 0, color: "#cffafe", fontWeight: 800 }}>{scienceConversion.prompt}</p>
-            <div style={{ display: "flex", gap: "10px", marginTop: "10px", flexWrap: "wrap" }}>
-              <input
-                value={scienceAnswer}
-                onChange={(event) => setScienceAnswer(event.target.value)}
-                onKeyDown={(event) => event.key === "Enter" && submitScienceConversion()}
-                placeholder={`Resultado en ${scienceConversion.unit}`}
-                style={{ borderRadius: "10px", border: "1px solid rgba(255,255,255,0.18)", background: "rgba(0,0,0,0.24)", color: "#fff", padding: "9px 10px", minWidth: "190px" }}
-              />
-              <button
-                onClick={submitScienceConversion}
-                style={{ borderRadius: "999px", padding: "9px 14px", border: "none", background: "linear-gradient(90deg, #22d3ee, #0284c7)", color: "#fff", fontWeight: 900, cursor: "pointer" }}
-              >
-                Validar conversión
-              </button>
-            </div>
-            <p style={{ marginTop: "8px", marginBottom: 0, color: "#bae6fd" }}>Racha laboratorio: {scienceStreak}</p>
+          <div style={{ width: "100%", minHeight: "320px", borderRadius: "18px", overflow: "hidden", border: "1px solid rgba(255,255,255,0.15)", background: "rgba(2,6,23,0.85)" }}>
+            <iframe
+              key={activeBodySystem}
+              title={`Video ${BODY_SYSTEM_CONTENT[activeBodySystem].label}`}
+              src={BODY_SYSTEM_CONTENT[activeBodySystem].videoUrl}
+              width="100%"
+              height="320"
+              style={{ border: "none", display: "block" }}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+
+          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "12px" }}>
+            <button
+              onClick={() => setActiveBodySystem("respiratorio")}
+              style={{ borderRadius: "999px", padding: "9px 14px", border: "none", background: activeBodySystem === "respiratorio" ? "linear-gradient(90deg, #f59e0b, #ea580c)" : "rgba(255,255,255,0.1)", color: "#fff", fontWeight: 900, cursor: "pointer" }}
+            >
+              Respiratorio
+            </button>
+            <button
+              onClick={() => setActiveBodySystem("circulatorio")}
+              style={{ borderRadius: "999px", padding: "9px 14px", border: "none", background: activeBodySystem === "circulatorio" ? "linear-gradient(90deg, #22c55e, #16a34a)" : "rgba(255,255,255,0.1)", color: "#fff", fontWeight: 900, cursor: "pointer" }}
+            >
+              Circulatorio
+            </button>
+            <button
+              onClick={() => setActiveBodySystem("digestivo")}
+              style={{ borderRadius: "999px", padding: "9px 14px", border: "none", background: activeBodySystem === "digestivo" ? "linear-gradient(90deg, #38bdf8, #0ea5e9)" : "rgba(255,255,255,0.1)", color: "#fff", fontWeight: 900, cursor: "pointer" }}
+            >
+              Digestivo
+            </button>
+            <button
+              onClick={() => setActiveBodySystem("nervioso")}
+              style={{ borderRadius: "999px", padding: "9px 14px", border: "none", background: activeBodySystem === "nervioso" ? "linear-gradient(90deg, #a78bfa, #6366f1)" : "rgba(255,255,255,0.1)", color: "#fff", fontWeight: 900, cursor: "pointer" }}
+            >
+              Nervioso
+            </button>
+          </div>
+
+          <p style={{ marginTop: "10px", color: "#86efac", marginBottom: 0 }}>
+            {BODY_SYSTEM_CONTENT[activeBodySystem].description}
+          </p>
+
+          <div style={{ marginTop: "12px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "12px" }}>
+            <article style={{ borderRadius: "16px", border: "1px solid rgba(56,189,248,0.35)", background: "rgba(14,116,144,0.12)", padding: "12px" }}>
+              <p style={{ marginTop: 0, marginBottom: "8px", color: "#7dd3fc", letterSpacing: "0.08rem", fontWeight: 800, fontSize: "0.78rem" }}>PARTES PRINCIPALES</p>
+              <ul style={{ margin: 0, paddingLeft: "18px", color: "#e0f2fe", lineHeight: 1.6 }}>
+                {BODY_SYSTEM_CONTENT[activeBodySystem].parts.map((part) => (
+                  <li key={part}>{part}</li>
+                ))}
+              </ul>
+            </article>
+
+            <article style={{ borderRadius: "16px", border: "1px solid rgba(74,222,128,0.35)", background: "rgba(21,128,61,0.12)", padding: "12px" }}>
+              <p style={{ marginTop: 0, marginBottom: "8px", color: "#86efac", letterSpacing: "0.08rem", fontWeight: 800, fontSize: "0.78rem" }}>CÓMO FUNCIONA (PASO A PASO)</p>
+              <ol style={{ margin: 0, paddingLeft: "18px", color: "#dcfce7", lineHeight: 1.6 }}>
+                {BODY_SYSTEM_CONTENT[activeBodySystem].process.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </article>
           </div>
         </section>
       </div>

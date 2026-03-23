@@ -261,10 +261,24 @@ export default function Dashboard() {
           </article>
           <article className="glass zone">
             <img src="/asignaturas/ingles.jpg" alt="Inglés" className="zone-media" />
-            <p className="zone-tag">EXPEDIENTE A1-B1</p>
+            <p className="zone-tag">ASIGNATURA DE INGLÉS</p>
             <h3>MISIÓN INGLÉS</h3>
             <p>Vocabulario por niveles, listening, speaking y writing con bonus y cronómetro.</p>
             <button className="btn arcade" onClick={() => abrirRuta("/dashboard/archivo/ingles")}>ABRIR MÓDULO INGLÉS</button>
+          </article>
+          <article className="glass zone">
+            <img src="/asignaturas/deporte.jpg" alt="Deportes" className="zone-media" />
+            <p className="zone-tag">ASIGNATURA DEPORTES</p>
+            <h3>MISIÓN DEPORTES</h3>
+            <p>Deportes explicados, calentamiento guiado y deportista desconocido del día.</p>
+            <button className="btn arcade" onClick={() => abrirRuta("/dashboard/archivo/deportes")}>ABRIR MÓDULO DEPORTES</button>
+          </article>
+          <article className="glass zone">
+            <img src="/asignaturas/musica.jpg" alt="Música" className="zone-media" />
+            <p className="zone-tag">ASIGNATURA MÚSICA</p>
+            <h3>MISIÓN MÚSICA</h3>
+            <p>Figuras rítmicas, órgano interactivo, pentagrama, enciclopedia de instrumentos y musicoterapia.</p>
+            <button className="btn arcade" onClick={() => abrirRuta("/dashboard/archivo/musica")}>ABRIR MÓDULO MÚSICA</button>
           </article>
           <article className="glass zone">
             <img src="/asignaturas/naturales.jpg" alt="Naturales" className="zone-media" />
